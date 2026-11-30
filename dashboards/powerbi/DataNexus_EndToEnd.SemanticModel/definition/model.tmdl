@@ -9,7 +9,7 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["DataNexus_Daily_Trips","Snapshot","QualityIssues","Platform","Sources","Pipeline","Services","ReleaseControls","Integrity","MTA","DomainCoverage","AviationDaily","SeismicEvents","SeismicRecent","SeismicFeedSnapshot","WeatherDaily","CoastalHourly","RiverDaily","EnergyHourly","PropertyDaily"]
+annotation PBI_QueryOrder = ["DataNexus_Daily_Trips","Snapshot","QualityIssues","Platform","Sources","Pipeline","Services","ReleaseControls","Integrity","MTA","DomainCoverage","AviationDaily","SeismicEvents","SeismicRecent","SeismicFeedSnapshot","WeatherDaily","WeatherRecent","WeatherFeedSnapshot","CoastalHourly","RiverDaily","EnergyHourly","PropertyDaily"]
 
 annotation PBI_ProTooling = ["DevMode"]
 
@@ -29,6 +29,8 @@ ref table SeismicEvents
 ref table SeismicRecent
 ref table SeismicFeedSnapshot
 ref table WeatherDaily
+ref table WeatherRecent
+ref table WeatherFeedSnapshot
 ref table CoastalHourly
 ref table RiverDaily
 ref table EnergyHourly
