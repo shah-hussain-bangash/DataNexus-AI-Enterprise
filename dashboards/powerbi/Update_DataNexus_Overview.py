@@ -340,6 +340,10 @@ def collect(repo, *, require_chart_inputs=False, usgs_recent_dir=None, nws_recen
     controls=[{'Control':x['control'].replace('_',' ').title(),'Status':'Approved evidence' if x['verified'] else 'No approved evidence','Detail':x['reason'],'Approved':int(x['verified'])} for x in gate['controls']]
     payload = {'metrics':[metrics],'sources':sources,'pipeline':pipeline,'services':services,'controls':controls,'mta':mta,'aviation_daily':av_series,'domain_coverage':domain_coverage,'seismic_events':seismic,'seismic_recent':recent_events,'seismic_recent_snapshot':recent_snapshot,'weather_daily':weather,'weather_recent':weather_recent,'weather_recent_snapshot':weather_snapshot,'coastal_hourly':coastal_rows,'coastal_recent':coastal_recent,'river_daily':river_rows,'river_recent':river_recent,'energy_hourly':energy_rows,'energy_recent':energy_recent,'property_daily':property_rows,'checks':[{'Check':k,'Result':'Passed' if v else 'Failed'} for k,v in checks.items()]}
 
+    recent_panel = load_module(
+        "datanexus_powerbi_recent_panel", Path(__file__).resolve().parents[2] / "scripts" / "powerbi_recent_panel.py"
+    )
+    payload["recent_snapshots"] = recent_panel.build(payload)
     if require_chart_inputs:
         verifier_path = Path(__file__).resolve().parents[2] / "scripts" / "verify_powerbi_snapshot.py"
         verifier = load_module("datanexus_powerbi_snapshot_check", verifier_path)
