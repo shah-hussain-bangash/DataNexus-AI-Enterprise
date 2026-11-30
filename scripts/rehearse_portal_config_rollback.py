@@ -7,17 +7,21 @@ import os
 import re
 import secrets
 import subprocess
+from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
 from apps.api.auth import hash_password
+from apps.api import mta_human_review
+from scripts.verify_mta_review_restore import file_sha256
 
 
 DOCKER_TIMEOUT = 30
 OPENER = build_opener(ProxyHandler({}))
 USERNAME = "rollback_fixture"
 TENANT = "rollback_demo"
+DATA_ROOT_IN_CONTAINER = "/opt/project/data/dev"
 
 
 def docker(*args, env=None):
@@ -28,12 +32,16 @@ def docker(*args, env=None):
 
 
 @contextmanager
-def container(image_id, settings, host_port=None):
+def container(image_id, settings, host_port=None, *, data_root=None):
     port = "" if host_port is None else str(host_port)
+    mount = []
+    if data_root is not None:
+        settings = {**settings, "DATANEXUS_DATA_ROOT": DATA_ROOT_IN_CONTAINER}
+        mount = ["--mount", f"type=bind,source={data_root},target={DATA_ROOT_IN_CONTAINER},readonly"]
     setup = ["--env=" + key for key in settings]
     identity = docker(
         "create", "--pull=never", "--publish", f"127.0.0.1:{port}:8000",
-        *setup, image_id, env={**os.environ, **settings},
+        *mount, *setup, image_id, env={**os.environ, **settings},
     )
     try:
         docker("start", identity)
@@ -76,7 +84,7 @@ def wait_for_health(port):
     raise RuntimeError("Portal API health did not become ready")
 
 
-def probe(port, password, *, check_metrics=False):
+def probe(port, password, *, check_metrics=False, expected_review=None):
     health = wait_for_health(port)
     login, body = request(port, "/auth/login", payload={"username": USERNAME, "password": password})
     result = {"health_status": health, "login_status": login}
@@ -90,6 +98,12 @@ def probe(port, password, *, check_metrics=False):
         status, metrics = request(port, "/api/v1/operations/request-metrics", token=token)
         result["request_metrics_status"] = status
         result["ready"] = status == 200 and metrics.get("scope") == "single_api_process_since_start"
+    if expected_review is not None and result.get("identity_status") == 200:
+        path = "/api/v1/mta/review-requests/" + expected_review["request_id"]
+        status, review = request(port, path, token=token)
+        result["review_status"] = status
+        result["review_verified"] = status == 200 and review == expected_review
+        result["ready"] = result["ready"] and result["review_verified"]
     return result
 
 
@@ -99,7 +113,7 @@ def local_image_id(value):
     return docker("image", "inspect", "--format", "{{.Id}}", value)
 
 
-def rehearse(image_id, candidate_image_id=None):
+def rehearse(image_id, candidate_image_id=None, *, data_root=None, expected_review=None):
     image_id = local_image_id(image_id)
     image_rollback = candidate_image_id is not None
     candidate_id = local_image_id(candidate_image_id) if image_rollback else image_id
@@ -115,23 +129,26 @@ def rehearse(image_id, candidate_image_id=None):
         "DATANEXUS_AUDIT_REQUIRED": "false",
     }
     candidate = known_good if image_rollback else {**known_good, "DATANEXUS_ADMIN_PASSWORD_HASH": ""}
-    with container(image_id, known_good) as port:
-        baseline = probe(port, password, check_metrics=image_rollback)
+    probe_options = {"check_metrics": image_rollback, "expected_review": expected_review}
+    with container(image_id, known_good, data_root=data_root) as port:
+        baseline = probe(port, password, **probe_options)
         if not baseline["ready"]:
             raise RuntimeError("The known-good deployment failed its readiness probe")
 
-    with container(candidate_id, candidate, host_port=port) as candidate_port:
-        rejected = probe(candidate_port, password, check_metrics=image_rollback)
+    with container(candidate_id, candidate, host_port=port, data_root=data_root) as candidate_port:
+        rejected = probe(candidate_port, password, **probe_options)
         expected_failure = (
             rejected.get("request_metrics_status") == 404 if image_rollback
             else rejected["login_status"] == 503
         )
         if not expected_failure or rejected["ready"]:
             raise RuntimeError("The candidate did not reproduce the expected readiness failure")
+        if expected_review is not None and not rejected.get("review_verified"):
+            raise RuntimeError("The candidate could not read the saved review decision")
         recovery_start = monotonic()
 
-    with container(image_id, known_good, host_port=port) as restored_port:
-        restored = probe(restored_port, password, check_metrics=image_rollback)
+    with container(image_id, known_good, host_port=port, data_root=data_root) as restored_port:
+        restored = probe(restored_port, password, **probe_options)
         recovery_seconds = monotonic() - recovery_start
         if not restored["ready"]:
             raise RuntimeError("The previous deployment failed its readiness probe after restoration")
@@ -151,13 +168,41 @@ def rehearse(image_id, candidate_image_id=None):
     return result
 
 
+def rehearse_with_review_ledger(image_id, candidate_image_id):
+    if candidate_image_id is None:
+        raise ValueError("Review ledger verification requires a separate candidate image")
+    with TemporaryDirectory(prefix="datanexus-rollback-ledger-") as directory:
+        brief = {"assessment": {"snapshot_sha256": "a" * 64}}
+        review = mta_human_review.submit(directory, TENANT, USERNAME, brief)
+        expected = mta_human_review.decide(
+            directory, TENANT, "rollback_reviewer", review["request_id"],
+            "approve", review["evidence_sha256"], brief,
+        )
+        database = mta_human_review.db_path(directory)
+        checksum = file_sha256(database)
+        result = rehearse(image_id, candidate_image_id, data_root=directory, expected_review=expected)
+        if file_sha256(database) != checksum:
+            raise RuntimeError("The read-only review ledger changed during rollout")
+        result["review_ledger"] = {
+            "source": "synthetic_sqlite_fixture",
+            "verified_decision": "approved",
+            "sqlite_sha256": checksum,
+            "unchanged_after_rollback": True,
+        }
+        return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image-id", required=True, help="Known-good local image ID.")
     parser.add_argument("--candidate-image-id", help="Distinct local image that lacks the request metrics route.")
+    parser.add_argument("--verify-review-ledger", action="store_true", help="Probe a shared synthetic SQLite review ledger.")
     args = parser.parse_args()
     try:
-        result = rehearse(args.image_id, args.candidate_image_id)
+        if args.verify_review_ledger:
+            result = rehearse_with_review_ledger(args.image_id, args.candidate_image_id)
+        else:
+            result = rehearse(args.image_id, args.candidate_image_id)
     except subprocess.CalledProcessError as exc:
         parser.exit(1, f"Docker {exc.cmd[1]} failed (exit {exc.returncode}).\n")
     except (OSError, RuntimeError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
