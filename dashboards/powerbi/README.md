@@ -28,6 +28,12 @@ Save changes in the `.pbip` project, not the separate `.pbix` snapshot.
 replaces computer-specific data paths with parameters, then commits and pushes
 this folder through an isolated checkout using existing Git credentials.
 
+The watcher syncs only report and semantic model definitions. It preserves
+the tracked exporter, README, and sync helper. An authoring project that is
+missing a tracked page, visual, or model definition stays pending for review.
+The same check applies to previously rejected commits before they are retried.
+Use a reviewed Git change for intentional definition removals.
+
 The watcher never stages other DataNexus changes, uploads credentials or data,
 or force-pushes. Authentication/network/conflict failures retain pending changes
 and are recorded in the local sync status. Start it again after resolving errors.

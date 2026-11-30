@@ -8,70 +8,46 @@ PREFIX='dashboards/powerbi'
 NAME='DataNexus_EndToEnd'
 REPO_ID='shah-hussain-bangash/DataNexus-AI-Enterprise'
 IGNORED={'.pbi','.git','node_modules','__pycache__'}
-README='''# DataNexus Power BI overview
+REPORT = NAME + '.Report'
+MODEL = NAME + '.SemanticModel'
+ENTRY = NAME + '.pbip'
+PARAMETERS = MODEL + '/definition/expressions.tmdl'
+DEFINITION_SUFFIXES = {'.json', '.tmdl', '.pbir', '.pbism'}
 
-Six-page editable Power BI project: platform overview, sources and telemetry,
-pipeline assurance, taxi executive view, daily performance, and taxi quality.
 
-Open `DataNexus_EndToEnd.pbip` in Power BI Desktop. Set the `DataNexusRoot` and
-`PowerBIDataRoot` Power Query parameters to your local folders, then refresh.
-DataNexusRoot defaults to `C:\\DataNexus-AI-Enterprise`. PowerBIDataRoot defaults
-to `C:\\DataNexus-PowerBI-Local`. Neither folder nor any imported data is uploaded.
+def is_project_path(path):
+    if path == ENTRY:
+        return True
+    if '\\' in path or not path.startswith((REPORT + '/', MODEL + '/')):
+        return False
+    parts = path.split('/')
+    if any(part in IGNORED or part in ('', '.', '..') for part in parts):
+        return False
+    return Path(parts[-1]).suffix in DEFINITION_SUFFIXES or parts[-1] == '.platform'
 
-The taxi queries use the repository's local January 2024 reporting snapshot.
-Run `Update_DataNexus_Overview.py --repo <local-repository> --output
-<PowerBIDataRoot>/DataNexus_Overview_Data.json` before refreshing platform evidence.
-Existing validated taxi artifacts are prerequisites. The exporter is read-only.
-
-## Save-to-GitHub on the authoring computer
-
-Save changes in the `.pbip` project, not the separate `.pbix` snapshot.
-`PowerBI_GitHub_Sync.py --source <authoring-folder> --state <local-state-folder>
---watch` waits for a stable save, copies only allowlisted project definitions,
-replaces computer-specific data paths with parameters, then commits and pushes
-this folder through an isolated checkout using existing Git credentials.
-
-The watcher never stages other DataNexus changes, uploads credentials or data,
-or force-pushes. Authentication/network/conflict failures retain pending changes
-and are recorded in the local sync status. Start it again after resolving errors.
-Automatic uploads require the authoring computer to be running and online.
-
-## Deliberately local
-
-PBIX/PBIT files, `.pbi` caches, local settings, JSON evidence snapshots, CSV,
-SQLite and Parquet data, credentials and logs are excluded. This source project
-can open without its data cache; refresh requires your local datasets.
-
-Stored MTA observations and the aviation sample are historical evidence.
-Planned sources and unverified runtime services are labelled. Reporting integrity
-does not imply production approval. No live provider collection or cloud Power BI
-publication is configured by this folder.
-'''
-IGNORE='''**/.pbi/
-*.pbix
-*.pbit
-*.abf
-*.pbipcache
-*.sqlite*
-*.parquet
-*.csv
-*.env
-*.log
-DataNexus_Overview_Data.json
-reporting_preview.json
-sync-status.json
-'''
 
 def prepare(source):
-    files={}
-    entry=source/(NAME+'.pbip')
-    if not entry.is_file():raise ValueError('Save the DataNexus_EndToEnd PBIP project first')
+    entry = source / ENTRY
+    if not entry.is_file():
+        candidates = sorted(source.glob('*.pbip'))
+        if len(candidates) != 1:
+            raise ValueError('Select a folder containing one saved DataNexus Power BI project')
+        entry = candidates[0]
+    project = json.loads(entry.read_text(encoding='utf-8-sig'))
+    if project['artifacts'][0]['report']['path'] != REPORT:
+        raise ValueError('The saved project does not point to the DataNexus report')
+    if not (source / REPORT).is_dir() or not (source / MODEL / 'definition' / 'model.tmdl').is_file():
+        raise ValueError('The saved report or semantic model is incomplete')
+    files = {}
     candidates=[entry]
     for suffix in ('.Report','.SemanticModel'):
         folder=source/(NAME+suffix)
-        candidates += [p for p in folder.rglob('*') if p.is_file() and not any(x in IGNORED for x in p.relative_to(source).parts) and (p.suffix in ('.json','.tmdl','.pbir','.pbism') or p.name=='.platform')]
+        candidates += [p for p in folder.rglob('*') if p.is_file() and not any(x in IGNORED for x in p.relative_to(source).parts) and (p.suffix in DEFINITION_SUFFIXES or p.name=='.platform')]
     root_strings=[str(Path.home()/'DataNexus-AI-Enterprise'),str(source)]
     for p in candidates:
+        relative = ENTRY if p == entry else p.relative_to(source).as_posix()
+        if relative == PARAMETERS:
+            continue
         if p.stat().st_size>2_000_000:raise ValueError('Unexpected large project definition: '+p.name)
         text=p.read_text(encoding='utf-8-sig')
         if not text.strip():raise ValueError('Incomplete save: '+p.name)
@@ -94,18 +70,18 @@ def prepare(source):
                 return v
             text=json.dumps(clean(d),indent=2,ensure_ascii=True)+'\n'
         if re.search(r'(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{30,})',text):raise ValueError('Potential credential in '+p.name)
-        files[p.relative_to(source).as_posix()]=text
-    files[NAME+'.SemanticModel/definition/expressions.tmdl']='''expression DataNexusRoot = "C:\\DataNexus-AI-Enterprise" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+        files[relative]=text
+    files[PARAMETERS]='''expression DataNexusRoot = "C:\\DataNexus-AI-Enterprise" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
     lineageTag: d87c79b5-c4b5-4f1a-b1ca-41e02fd82ba8
 
 expression PowerBIDataRoot = "C:\\DataNexus-PowerBI-Local" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
     lineageTag: 3c8f0985-af67-459b-a2dc-3ab10f1b78da
 '''.replace('    lineageTag:','\tlineageTag:')
-    model=NAME+'.SemanticModel/definition/model.tmdl'
-    files[model]+='\nref expression DataNexusRoot\nref expression PowerBIDataRoot\n'
-    files['README.md']=README;files['.gitignore']=IGNORE
-    files['Update_DataNexus_Overview.py']=(source/'Update_DataNexus_Overview.py').read_text(encoding='utf-8')
-    files['PowerBI_GitHub_Sync.py']=Path(__file__).read_text(encoding='utf-8')
+    model = MODEL + '/definition/model.tmdl'
+    for parameter in ('DataNexusRoot', 'PowerBIDataRoot'):
+        reference = 'ref expression ' + parameter
+        if reference not in files[model].splitlines():
+            files[model] = files[model].rstrip() + '\n' + reference + '\n'
     return files
 
 def digest(files):
@@ -124,7 +100,24 @@ def status(state_dir,**values):
     d={'checked_utc':datetime.now(timezone.utc).isoformat(),'process_id':os.getpid(),**values}
     (state_dir/'sync-status.json').write_text(json.dumps(d,indent=2)+'\n',encoding='utf-8')
 
+def tracked_project(checkout, ref):
+    paths = git(checkout, 'ls-tree', '-r', '--name-only', ref, '--', PREFIX).splitlines()
+    relative = (path.removeprefix(PREFIX + '/') for path in paths)
+    return {path for path in relative if is_project_path(path)}
+
+
+def require_retained_definitions(previous, proposed, label):
+    missing = sorted(previous - set(proposed))
+    if missing:
+        raise ValueError(
+            label + ' is missing tracked report or model definitions: ' + ', '.join(missing[:5])
+            + '. Use the current authoring project.'
+        )
+
+
 def sync(files,state):
+    if any(not is_project_path(path) for path in files):
+        raise ValueError('Sync input contains files outside the Power BI project')
     checkout=state/'checkout'
     if not (checkout/'.git').is_dir():
         state.mkdir(parents=True,exist_ok=True)
@@ -133,6 +126,8 @@ def sync(files,state):
     if git(checkout,'branch','--show-current')!='main':raise ValueError('Unexpected sync branch')
     # Only this helper writes the isolated checkout. Never touch the main user checkout.
     git(checkout,'fetch','origin','main')
+    remote = tracked_project(checkout, 'origin/main')
+    require_retained_definitions(remote, files, 'The authoring project')
     # Retry a previously rejected ordinary push before creating another commit.
     ahead=int(git(checkout,'rev-list','--count','origin/main..HEAD'))
     if ahead:
@@ -143,17 +138,15 @@ def sync(files,state):
                 try:git(checkout,'rebase','--abort')
                 except Exception:pass
                 raise RuntimeError('Remote dashboard conflict; pending local commit preserved for review')
+        require_retained_definitions(remote, tracked_project(checkout, 'HEAD'), 'The pending commit')
+        pending = git(checkout, 'diff', '--name-only', 'origin/main..HEAD').splitlines()
+        if any(not path.startswith(PREFIX + '/') or not is_project_path(path.removeprefix(PREFIX + '/')) for path in pending):
+            raise ValueError('The pending commit changes files outside the Power BI project')
         git(checkout,'push','origin','HEAD:main')
     git(checkout,'merge','--ff-only','origin/main')
     target=(checkout/PREFIX).resolve()
     if not target.is_relative_to(checkout.resolve()):raise ValueError('Invalid dashboard destination')
-    tracked=git(checkout,'ls-files','--',PREFIX).splitlines()
-    expected={PREFIX+'/'+p for p in files}
-    for rel in tracked:
-        path=(checkout/rel).resolve()
-        if rel not in expected:
-            if not path.is_relative_to(target):raise ValueError('Deletion outside dashboard scope')
-            if path.exists():path.unlink()
+    expected = {PREFIX + '/' + path for path in files}
     for rel,text in files.items():
         path=(target/rel).resolve()
         if not path.is_relative_to(target):raise ValueError('Invalid project path')
@@ -161,7 +154,7 @@ def sync(files,state):
         if not path.exists() or path.read_text(encoding='utf-8')!=text:path.write_text(text,encoding='utf-8')
     git(checkout,'add','--',PREFIX)
     staged=git(checkout,'diff','--cached','--name-only').splitlines()
-    if any(not p.startswith(PREFIX+'/') for p in staged):raise ValueError('Staging scope exceeded')
+    if any(path not in expected for path in staged):raise ValueError('Staging scope exceeded')
     if staged:
         # Reuse the user's existing commit identity; do not store credentials.
         git(checkout,'commit','-m','feat(powerbi): sync saved dashboard project')
