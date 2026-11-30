@@ -15,6 +15,8 @@ An unexpected status or payload counts as a failure and produces a nonzero
 exit code. The JSON records total throughput, per-route failure counts, and
 nearest-rank p50 and p95 latencies for successful requests. Latency covers the
 ASGI request and response body. JSON validation is included in throughput.
+The report also includes the fixture database size and the timed window's
+process CPU seconds and wall seconds for each worker count.
 
 Use the same worker mix and machine when comparing local runs. This baseline
 covers one ASGI process and SQLite. Production acceptance still requires a
