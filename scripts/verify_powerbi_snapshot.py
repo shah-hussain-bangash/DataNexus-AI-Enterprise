@@ -67,12 +67,23 @@ def verify(overview, taxi):
     if taxi.get("stage") != "local_historical_reporting_preview":
         raise ValueError("Unexpected taxi preview stage")
     daily = taxi.get("daily")
-    charts = {"nyc_taxi": chart_check("nyc_taxi", daily, "date", "trip_count")}
+    chart_check("nyc_taxi", daily, "date", "trip_count")
     counts = [row["trip_count"] for row in daily]
     if (any(type(count) is not int or count < 0 for count in counts)
             or sum(counts) <= 0 or sum(counts) != taxi.get("silver_rows")):
         raise ValueError("Taxi daily trip counts do not reconcile to the snapshot total")
-    charts["nyc_taxi"]["trip_count"] = sum(counts)
+    if any(type(row.get("within_source_month")) is not bool for row in daily):
+        raise ValueError("Taxi daily rows must include the source-month flag")
+    in_month = [row for row in daily if row["within_source_month"]]
+    chart = chart_check("nyc_taxi", in_month, "date", "trip_count")
+    in_month_total = sum(row["trip_count"] for row in in_month)
+    if in_month_total == 0:
+        raise ValueError("Taxi source month has no trips")
+    chart.update(
+        trip_count=in_month_total, all_imported_rows=len(daily),
+        all_imported_trip_count=sum(counts), excluded_trip_count=sum(counts) - in_month_total,
+    )
+    charts = {"nyc_taxi": chart}
     for name, (axis, value) in OVERVIEW_CHARTS.items():
         charts[name] = chart_check(name, overview.get(name), axis, value)
     return {

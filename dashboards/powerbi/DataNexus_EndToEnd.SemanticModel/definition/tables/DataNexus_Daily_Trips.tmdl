@@ -6,6 +6,11 @@ table DataNexus_Daily_Trips
 		displayFolder: Dashboard
 		lineageTag: d74fea14-31da-4bcf-b961-7f8232b5693d
 
+	measure 'Source Month Trips' = CALCULATE([Total Trips], KEEPFILTERS(DataNexus_Daily_Trips[within_source_month] = TRUE()))
+		formatString: #,0
+		displayFolder: Dashboard
+		lineageTag: 131009ca-419c-411e-84ba-583e88340f98
+
 	measure 'Trip Total USD' = SUM(DataNexus_Daily_Trips[total_amount_sum])
 		formatString: "$"#,0
 		displayFolder: Dashboard
