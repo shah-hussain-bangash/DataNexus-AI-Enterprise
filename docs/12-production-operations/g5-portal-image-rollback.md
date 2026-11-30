@@ -23,5 +23,20 @@ every check.
 
 The result records both image IDs and the time from rejecting the candidate
 to verifying the restored image. Each container is removed after its probe.
+
+## Verify a saved review decision
+
+For images that both support the MTA review ledger, add:
+
+```powershell
+python -m scripts.rehearse_portal_config_rollback --image-id $knownGood --candidate-image-id $regressionCandidate --verify-review-ledger
+```
+
+The drill seeds a synthetic approved decision and mounts the same SQLite file
+read-only in every container. The signed-in review endpoint must return the
+original stored record before the rollout, from the candidate, and after the
+rollback. It also verifies the database hash before and after the drill.
+The report includes verification status without the decision payload or credentials.
+
 Production release verification still requires staged ingress, persistent
-data and migration compatibility, and operational sign-off.
+writes and migration compatibility on deployed storage, and operational sign-off.
