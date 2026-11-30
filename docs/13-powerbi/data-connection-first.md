@@ -25,7 +25,9 @@ python -m scripts.verify_powerbi_snapshot --overview "$overview" --taxi-preview 
 
 For a trial export, pass an overview path outside the folder Power BI reads.
 The verifier checks that each chart has a source value and that the taxi
-counts reconcile to the snapshot total. It prints dates and row counts and
+counts reconcile to the snapshot total. The taxi chart uses the source-month
+flag. The output reports chart totals and out-of-month trips separately. It
+prints dates and row counts and
 exits with a nonzero status if an input check fails.
 
 ## Refresh the report

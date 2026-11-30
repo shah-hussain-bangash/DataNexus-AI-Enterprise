@@ -42,10 +42,10 @@
                       "Entity": "DataNexus_Daily_Trips"
                     }
                   },
-                  "Property": "Total Trips"
+                  "Property": "Source Month Trips"
                 }
               },
-              "queryRef": "DataNexus_Daily_Trips.Total Trips",
+              "queryRef": "DataNexus_Daily_Trips.Source Month Trips",
               "nativeQueryRef": "Trips"
             }
           ]
@@ -303,7 +303,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'NYC taxi · trips per day'"
+                  "Value": "'NYC taxi · source-month trips'"
                 }
               }
             },

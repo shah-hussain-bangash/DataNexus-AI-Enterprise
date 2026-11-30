@@ -8,7 +8,7 @@ DASHBOARD = Path(__file__).resolve().parents[1] / "dashboards" / "powerbi"
 PAGES = DASHBOARD / "DataNexus_EndToEnd.Report" / "definition" / "pages"
 TABLES = DASHBOARD / "DataNexus_EndToEnd.SemanticModel" / "definition" / "tables"
 EXPECTED = {
-    "DataNexus_Daily_Trips": ("date", "Total Trips"),
+    "DataNexus_Daily_Trips": ("date", "Source Month Trips"),
     "MTA": ("provider_timestamp_utc", "Observed Entities"),
     "AviationDaily": ("date", "Local Aviation Events"),
     "SeismicEvents": ("date", "Seismic Events"),
@@ -51,3 +51,11 @@ class PowerBIAllDataPageTests(unittest.TestCase):
                 self.assertIn(f'column {axis["Property"]}\n', definition)
                 self.assertIn(f"measure '{measure['Property']}' =", definition)
         self.assertEqual(bindings, EXPECTED)
+
+    def test_taxi_chart_preserves_source_month_filter(self):
+        model = (TABLES / "DataNexus_Daily_Trips.tmdl").read_text(encoding="utf-8-sig")
+        self.assertIn(
+            "measure 'Source Month Trips' = CALCULATE("
+            "[Total Trips], KEEPFILTERS(DataNexus_Daily_Trips[within_source_month] = TRUE()))",
+            model,
+        )
