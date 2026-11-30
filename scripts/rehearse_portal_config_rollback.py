@@ -113,6 +113,17 @@ def local_image_id(value):
     return docker("image", "inspect", "--format", "{{.Id}}", value)
 
 
+def fixture_credentials():
+    password = secrets.token_hex(24)
+    return password, {
+        "DATANEXUS_ADMIN_USERNAME": USERNAME,
+        "DATANEXUS_ADMIN_TENANT": TENANT,
+        "DATANEXUS_ADMIN_PASSWORD_HASH": hash_password(password),
+        "DATANEXUS_SESSION_SECRET": secrets.token_hex(48),
+        "DATANEXUS_AUDIT_REQUIRED": "false",
+    }
+
+
 def rehearse(image_id, candidate_image_id=None, *, data_root=None, expected_review=None):
     image_id = local_image_id(image_id)
     image_rollback = candidate_image_id is not None
@@ -120,14 +131,7 @@ def rehearse(image_id, candidate_image_id=None, *, data_root=None, expected_revi
     if image_rollback and candidate_id == image_id:
         raise ValueError("Image rollback requires two distinct local images")
 
-    password = secrets.token_hex(24)
-    known_good = {
-        "DATANEXUS_ADMIN_USERNAME": USERNAME,
-        "DATANEXUS_ADMIN_TENANT": TENANT,
-        "DATANEXUS_ADMIN_PASSWORD_HASH": hash_password(password),
-        "DATANEXUS_SESSION_SECRET": secrets.token_hex(48),
-        "DATANEXUS_AUDIT_REQUIRED": "false",
-    }
+    password, known_good = fixture_credentials()
     candidate = known_good if image_rollback else {**known_good, "DATANEXUS_ADMIN_PASSWORD_HASH": ""}
     probe_options = {"check_metrics": image_rollback, "expected_review": expected_review}
     with container(image_id, known_good, data_root=data_root) as port:
@@ -168,16 +172,20 @@ def rehearse(image_id, candidate_image_id=None, *, data_root=None, expected_revi
     return result
 
 
+def seed_approved_review(directory):
+    brief = {"assessment": {"snapshot_sha256": "a" * 64}}
+    review = mta_human_review.submit(directory, TENANT, USERNAME, brief)
+    return mta_human_review.decide(
+        directory, TENANT, "rollback_reviewer", review["request_id"],
+        "approve", review["evidence_sha256"], brief,
+    )
+
+
 def rehearse_with_review_ledger(image_id, candidate_image_id):
     if candidate_image_id is None:
         raise ValueError("Review ledger verification requires a separate candidate image")
     with TemporaryDirectory(prefix="datanexus-rollback-ledger-") as directory:
-        brief = {"assessment": {"snapshot_sha256": "a" * 64}}
-        review = mta_human_review.submit(directory, TENANT, USERNAME, brief)
-        expected = mta_human_review.decide(
-            directory, TENANT, "rollback_reviewer", review["request_id"],
-            "approve", review["evidence_sha256"], brief,
-        )
+        expected = seed_approved_review(directory)
         database = mta_human_review.db_path(directory)
         checksum = file_sha256(database)
         result = rehearse(image_id, candidate_image_id, data_root=directory, expected_review=expected)
