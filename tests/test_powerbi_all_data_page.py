@@ -1,0 +1,53 @@
+"""Verify that the tracked landing page binds all intended Power BI charts."""
+
+from pathlib import Path
+import json
+import unittest
+
+DASHBOARD = Path(__file__).resolve().parents[1] / "dashboards" / "powerbi"
+PAGES = DASHBOARD / "DataNexus_EndToEnd.Report" / "definition" / "pages"
+TABLES = DASHBOARD / "DataNexus_EndToEnd.SemanticModel" / "definition" / "tables"
+EXPECTED = {
+    "DataNexus_Daily_Trips": ("date", "Total Trips"),
+    "MTA": ("provider_timestamp_utc", "Observed Entities"),
+    "AviationDaily": ("date", "Local Aviation Events"),
+    "SeismicEvents": ("date", "Seismic Events"),
+    "WeatherDaily": ("date", "Average Maximum Celsius"),
+    "CoastalHourly": ("date", "Mean Water Height Metres"),
+    "RiverDaily": ("date", "Average Discharge CFS"),
+    "EnergyHourly": ("date", "Average Hourly Demand MWh"),
+    "PropertyDaily": ("date", "Dubai Sales Transactions (Local CSV)"),
+}
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+class PowerBIAllDataPageTests(unittest.TestCase):
+    def test_landing_page_uses_existing_date_axes_and_measures(self):
+        metadata = read_json(PAGES / "pages.json")
+        self.assertEqual(metadata["activePageName"], "allData")
+        self.assertEqual(metadata["pageOrder"][0], "allData")
+        self.assertEqual(len(metadata["pageOrder"]), len(set(metadata["pageOrder"])))
+
+        all_data = PAGES / "allData"
+        self.assertEqual(read_json(all_data / "page.json")["displayName"], "All data")
+        bindings = {}
+        for path in (all_data / "visuals").glob("*/visual.json"):
+            visual = read_json(path)["visual"]
+            if visual["visualType"] == "textbox":
+                continue
+            with self.subTest(visual=path.parent.name):
+                self.assertIn(visual["visualType"], {"lineChart", "clusteredColumnChart"})
+                state = visual["query"]["queryState"]
+                axis = state["Category"]["projections"][0]["field"]["Column"]
+                measure = state["Y"]["projections"][0]["field"]["Measure"]
+                table = axis["Expression"]["SourceRef"]["Entity"]
+                self.assertEqual(measure["Expression"]["SourceRef"]["Entity"], table)
+                self.assertNotIn(table, bindings)
+                bindings[table] = (axis["Property"], measure["Property"])
+                definition = (TABLES / f"{table}.tmdl").read_text(encoding="utf-8-sig")
+                self.assertIn(f'column {axis["Property"]}\n', definition)
+                self.assertIn(f"measure '{measure['Property']}' =", definition)
+        self.assertEqual(bindings, EXPECTED)
