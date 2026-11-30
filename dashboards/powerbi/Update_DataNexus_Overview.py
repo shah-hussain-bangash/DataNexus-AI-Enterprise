@@ -25,7 +25,7 @@ def sha(path):
         for block in iter(lambda:f.read(1048576),b''):h.update(block)
     return h.hexdigest()
 
-def collect(repo):
+def collect(repo, *, require_chart_inputs=False):
     data=repo/'data/dev'; now=datetime.now(timezone.utc).isoformat()
     gold=data/'nyc_tlc/silver_gold_2024_01'
     snap=json.loads((gold/'reporting_preview.json').read_text(encoding='utf-8'))
@@ -218,13 +218,27 @@ def collect(repo):
         ('Production release',gate['status'],f"{gate['passed']}/{gate['required']} controls have approved evidence metadata"),
     ]]
     controls=[{'Control':x['control'].replace('_',' ').title(),'Status':'Approved evidence' if x['verified'] else 'No approved evidence','Detail':x['reason'],'Approved':int(x['verified'])} for x in gate['controls']]
-    return {'metrics':[metrics],'sources':sources,'pipeline':pipeline,'services':services,'controls':controls,'mta':mta,'aviation_daily':av_series,'domain_coverage':domain_coverage,'seismic_events':seismic,'weather_daily':weather,'coastal_hourly':coastal_rows,'river_daily':river_rows,'energy_hourly':energy_rows,'property_daily':property_rows,'checks':[{'Check':k,'Result':'Passed' if v else 'Failed'} for k,v in checks.items()]}
+    payload = {'metrics':[metrics],'sources':sources,'pipeline':pipeline,'services':services,'controls':controls,'mta':mta,'aviation_daily':av_series,'domain_coverage':domain_coverage,'seismic_events':seismic,'weather_daily':weather,'coastal_hourly':coastal_rows,'river_daily':river_rows,'energy_hourly':energy_rows,'property_daily':property_rows,'checks':[{'Check':k,'Result':'Passed' if v else 'Failed'} for k,v in checks.items()]}
+
+    if require_chart_inputs:
+        verifier_path = Path(__file__).resolve().parents[2] / "scripts" / "verify_powerbi_snapshot.py"
+        verifier = load_module("datanexus_powerbi_snapshot_check", verifier_path)
+        verifier.verify(payload, snap)
+    return payload
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--repo',type=Path,default=Path.home()/'DataNexus-AI-Enterprise')
     p.add_argument('--output',type=Path,default=Path(__file__).resolve().parent/'DataNexus_Overview_Data.json')
-    args=p.parse_args();payload=collect(args.repo.resolve());args.output.parent.mkdir(parents=True,exist_ok=True)
+    p.add_argument('--require-chart-inputs', action='store_true',
+                   help='Replace the overview only if all nine chart inputs pass verification.')
+    args = p.parse_args()
+    try:
+        payload = collect(args.repo.resolve(), require_chart_inputs=args.require_chart_inputs)
+    except ValueError as exc:
+        p.exit(1, f"Overview export rejected: {exc}\n")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     fd,tmp=tempfile.mkstemp(prefix='.overview-',suffix='.json',dir=args.output.parent)
     try:
         with os.fdopen(fd,'w',encoding='utf-8') as f:json.dump(payload,f,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
