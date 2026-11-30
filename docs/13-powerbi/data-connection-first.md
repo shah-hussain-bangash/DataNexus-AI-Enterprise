@@ -19,10 +19,12 @@ New-Item -ItemType Directory -Force -Path $dataOut | Out-Null
 $overview = Join-Path $dataOut "DataNexus_Overview_Data.json"
 $taxi = Join-Path $root "data/dev/nyc_tlc/silver_gold_2024_01/reporting_preview.json"
 
-python dashboards/powerbi/Update_DataNexus_Overview.py --repo "$root" --output "$overview"
+python dashboards/powerbi/Update_DataNexus_Overview.py --repo "$root" --output "$overview" --require-chart-inputs
 python -m scripts.verify_powerbi_snapshot --overview "$overview" --taxi-preview "$taxi"
 ```
 
+The guarded export replaces the overview only after all nine chart inputs
+pass verification. If a chart input fails, it keeps the previous overview.
 For a trial export, pass an overview path outside the folder Power BI reads.
 The verifier checks that each chart has a source value and that the taxi
 counts reconcile to the snapshot total. The taxi chart uses the source-month
