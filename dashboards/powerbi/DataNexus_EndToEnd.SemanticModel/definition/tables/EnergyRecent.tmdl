@@ -1,0 +1,31 @@
+table EnergyRecent
+
+	column respondent
+		dataType: string
+		summarizeBy: none
+		sourceColumn: respondent
+
+	column hour_ending_utc
+		dataType: string
+		summarizeBy: none
+		sourceColumn: hour_ending_utc
+
+	column demand_mw
+		dataType: double
+		summarizeBy: none
+		sourceColumn: demand_mw
+
+	column imported_at_utc
+		dataType: string
+		summarizeBy: none
+		sourceColumn: imported_at_utc
+
+	partition EnergyRecent = m
+		mode: import
+		source =
+				let
+				    Inventory = Json.Document(File.Contents(PowerBIDataRoot & "\DataNexus_Overview_Data.json")),
+				    Raw = Record.FieldOrDefault(Inventory, "energy_recent", {}),
+				    Rows = Table.FromRecords(Raw, type table [respondent=text, hour_ending_utc=text, demand_mw=number, imported_at_utc=text])
+				in
+				    Rows
