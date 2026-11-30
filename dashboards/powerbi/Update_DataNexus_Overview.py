@@ -25,7 +25,7 @@ def sha(path):
         for block in iter(lambda:f.read(1048576),b''):h.update(block)
     return h.hexdigest()
 
-def collect(repo, *, require_chart_inputs=False, usgs_recent_dir=None, nws_recent_dir=None, coastal_recent_dir=None, river_recent_dir=None):
+def collect(repo, *, require_chart_inputs=False, usgs_recent_dir=None, nws_recent_dir=None, coastal_recent_dir=None, river_recent_dir=None, energy_recent_dir=None):
     data=repo/'data/dev'; now=datetime.now(timezone.utc).isoformat()
     gold=data/'nyc_tlc/silver_gold_2024_01'
     snap=json.loads((gold/'reporting_preview.json').read_text(encoding='utf-8'))
@@ -299,6 +299,24 @@ def collect(repo, *, require_chart_inputs=False, usgs_recent_dir=None, nws_recen
             "Evidence": "Official USGS reading with series, units, approval status and digest",
             "Scope": "USGS-01491000; instantaneous discharge in cubic feet per second",
         })
+    energy_module = load_module(
+        "datanexus_eia930_recent", Path(__file__).resolve().parents[2] / "scripts" / "ingest_eia930_recent.py"
+    )
+    energy_snapshot = energy_module.load(energy_recent_dir if energy_recent_dir is not None else data / "eia_energy_recent")
+    energy_recent = []
+    if energy_snapshot:
+        energy_recent = [
+            {**row, "imported_at_utc": energy_snapshot["imported_at_utc"]}
+            for row in energy_snapshot["records"]
+        ]
+        sources.append({
+            "Feed": "EIA-930 Recent Reported PJM Demand", "Domain": "Energy Grid",
+            "Mode": "On-demand published CSV snapshot", "Records": len(energy_recent),
+            "Unit": "reported PJM hours", "Observed UTC": energy_recent[-1]["hour_ending_utc"],
+            "Status": "Published batch snapshot",
+            "Evidence": "Official BALANCE file with source and record checksums",
+            "Scope": "PJM; latest reported demand in the downloaded publication",
+        })
     feed_count=sum((x['Records'] or 0)>0 and x['Status']!='Local CSV only; official provenance and reuse review pending' for x in sources)
     domains=len(set(x['Domain'] for x in sources))
     metrics={'captured_utc':now,'local_feeds':feed_count,'catalog_feeds':len(sources),'catalog_domains':domains,'approved_controls':gate['passed'],'required_controls':gate['required'],'release_status':gate['status'],'aviation_events':av['events'],'aviation_aircraft':av['aircraft'],'aviation_positions':av['positions'],'aviation_latest':av['latest'],'mta_observations':len(mta),'mta_latest_entities':latest.get('entities'),'mta_latest_trip_updates':latest.get('trip_updates'),'mta_latest_vehicle_positions':latest.get('vehicle_positions'),'mta_latest_alerts':latest.get('alerts'),'mta_latest_provider_utc':latest.get('provider_timestamp_utc'),'mta_latest_observed_utc':latest.get('observed_at_utc'),'continuous_feeds_verified':0,'integrity_checks_passed':sum(checks.values()),'integrity_checks_total':len(checks)}
@@ -320,7 +338,7 @@ def collect(repo, *, require_chart_inputs=False, usgs_recent_dir=None, nws_recen
         ('Production release',gate['status'],f"{gate['passed']}/{gate['required']} controls have approved evidence metadata"),
     ]]
     controls=[{'Control':x['control'].replace('_',' ').title(),'Status':'Approved evidence' if x['verified'] else 'No approved evidence','Detail':x['reason'],'Approved':int(x['verified'])} for x in gate['controls']]
-    payload = {'metrics':[metrics],'sources':sources,'pipeline':pipeline,'services':services,'controls':controls,'mta':mta,'aviation_daily':av_series,'domain_coverage':domain_coverage,'seismic_events':seismic,'seismic_recent':recent_events,'seismic_recent_snapshot':recent_snapshot,'weather_daily':weather,'weather_recent':weather_recent,'weather_recent_snapshot':weather_snapshot,'coastal_hourly':coastal_rows,'coastal_recent':coastal_recent,'river_daily':river_rows,'river_recent':river_recent,'energy_hourly':energy_rows,'property_daily':property_rows,'checks':[{'Check':k,'Result':'Passed' if v else 'Failed'} for k,v in checks.items()]}
+    payload = {'metrics':[metrics],'sources':sources,'pipeline':pipeline,'services':services,'controls':controls,'mta':mta,'aviation_daily':av_series,'domain_coverage':domain_coverage,'seismic_events':seismic,'seismic_recent':recent_events,'seismic_recent_snapshot':recent_snapshot,'weather_daily':weather,'weather_recent':weather_recent,'weather_recent_snapshot':weather_snapshot,'coastal_hourly':coastal_rows,'coastal_recent':coastal_recent,'river_daily':river_rows,'river_recent':river_recent,'energy_hourly':energy_rows,'energy_recent':energy_recent,'property_daily':property_rows,'checks':[{'Check':k,'Result':'Passed' if v else 'Failed'} for k,v in checks.items()]}
 
     if require_chart_inputs:
         verifier_path = Path(__file__).resolve().parents[2] / "scripts" / "verify_powerbi_snapshot.py"
@@ -339,6 +357,7 @@ def main():
     p.add_argument('--nws-recent-dir', type=Path, help='Override the directory of stored NWS observations.')
     p.add_argument('--coastal-recent-dir', type=Path, help='Override the directory of stored NOAA latest coastal observations.')
     p.add_argument('--river-recent-dir', type=Path, help='Override the directory of stored USGS instantaneous streamflow observations.')
+    p.add_argument('--energy-recent-dir', type=Path, help='Override the directory of stored recent EIA data.')
     args = p.parse_args()
     try:
         options = {'usgs_recent_dir': args.usgs_recent_dir.resolve()} if args.usgs_recent_dir else {}
@@ -348,6 +367,8 @@ def main():
             options['coastal_recent_dir'] = args.coastal_recent_dir.resolve()
         if args.river_recent_dir:
             options['river_recent_dir'] = args.river_recent_dir.resolve()
+        if args.energy_recent_dir:
+            options['energy_recent_dir'] = args.energy_recent_dir.resolve()
         payload = collect(args.repo.resolve(), require_chart_inputs=args.require_chart_inputs, **options)
     except ValueError as exc:
         p.exit(1, f"Overview export rejected: {exc}\n")
