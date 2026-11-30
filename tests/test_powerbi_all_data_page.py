@@ -36,7 +36,7 @@ class PowerBIAllDataPageTests(unittest.TestCase):
         bindings = {}
         for path in (all_data / "visuals").glob("*/visual.json"):
             visual = read_json(path)["visual"]
-            if visual["visualType"] == "textbox":
+            if visual["visualType"] in {"textbox", "tableEx"}:
                 continue
             with self.subTest(visual=path.parent.name):
                 self.assertIn(visual["visualType"], {"lineChart", "clusteredColumnChart"})
@@ -59,3 +59,23 @@ class PowerBIAllDataPageTests(unittest.TestCase):
             "[Total Trips], KEEPFILTERS(DataNexus_Daily_Trips[within_source_month] = TRUE()))",
             model,
         )
+
+    def test_recent_snapshot_panel_preserves_chart_layout(self):
+        page = PAGES / "allData"
+        panel = read_json(page / "visuals/a11da7a00e0000000000/visual.json")
+        self.assertEqual(panel["visual"]["visualType"], "tableEx")
+        columns = panel["visual"]["query"]["queryState"]["Values"]["projections"]
+        self.assertEqual([c["queryRef"] for c in columns], [
+            "RecentSnapshots.Domain", "RecentSnapshots.Reading",
+            "RecentSnapshots.Source UTC", "RecentSnapshots.Status",
+        ])
+        height = read_json(page / "page.json")["height"]
+        footer = read_json(page / "visuals/a11da7a00d0000000000/visual.json")
+        # This minimum table height fits five rows in Power BI's Fit to page view.
+        self.assertGreaterEqual(panel["position"]["height"], 305)
+        self.assertLessEqual(panel["position"]["y"] + panel["position"]["height"], footer["position"]["y"])
+        self.assertLessEqual(footer["position"]["y"] + footer["position"]["height"], height)
+        for path in (page / "visuals").glob("*/visual.json"):
+            visual = read_json(path)
+            if visual["visual"]["visualType"] in {"lineChart", "clusteredColumnChart"}:
+                self.assertLessEqual(visual["position"]["y"] + visual["position"]["height"], panel["position"]["y"])

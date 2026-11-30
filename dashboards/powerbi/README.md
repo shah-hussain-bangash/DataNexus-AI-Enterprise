@@ -5,6 +5,11 @@ has two charts, covering NYC Yellow Taxi and MTA. The remaining domains are
 Aviation, Seismic Activity, Weather, Coastal Water Levels, River Discharge,
 Energy, and Dubai Property. The report also includes six detail pages.
 
+The recent snapshot table below the charts shows the latest stored readings
+for seismic activity, weather, coastal levels, river discharge, and PJM demand.
+The time column shows the source timestamp in UTC. The snapshots are acquired
+on demand. The historical charts retain their original sources.
+
 Open `DataNexus_EndToEnd.pbip` in Power BI Desktop. Set the `DataNexusRoot` and
 `PowerBIDataRoot` Power Query parameters to your local folders, then refresh.
 DataNexusRoot defaults to `C:\DataNexus-AI-Enterprise`. PowerBIDataRoot defaults
