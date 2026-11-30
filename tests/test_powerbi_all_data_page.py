@@ -70,7 +70,11 @@ class PowerBIAllDataPageTests(unittest.TestCase):
             "RecentSnapshots.Source UTC", "RecentSnapshots.Status",
         ])
         height = read_json(page / "page.json")["height"]
-        self.assertLessEqual(panel["position"]["y"] + panel["position"]["height"], height)
+        footer = read_json(page / "visuals/a11da7a00d0000000000/visual.json")
+        # This minimum table height fits five rows in Power BI's Fit to page view.
+        self.assertGreaterEqual(panel["position"]["height"], 305)
+        self.assertLessEqual(panel["position"]["y"] + panel["position"]["height"], footer["position"]["y"])
+        self.assertLessEqual(footer["position"]["y"] + footer["position"]["height"], height)
         for path in (page / "visuals").glob("*/visual.json"):
             visual = read_json(path)
             if visual["visual"]["visualType"] in {"lineChart", "clusteredColumnChart"}:
