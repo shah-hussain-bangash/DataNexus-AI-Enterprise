@@ -1,5 +1,8 @@
 """DataNexus Power BI domain evidence export contract tests."""
 import importlib.util,json,unittest
+import sys
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 DASH=ROOT/"dashboards/powerbi"
@@ -24,3 +27,22 @@ class PowerBIDomainContracts(unittest.TestCase):
   model=(DASH/"DataNexus_EndToEnd.SemanticModel/definition/model.tmdl").read_text(encoding="utf-8")
   self.assertIn("ref table DomainCoverage",model)
   self.assertIn("ref table AviationDaily",model)
+
+ def test_rejected_guarded_export_preserves_previous_snapshot(self):
+  path = DASH / "Update_DataNexus_Overview.py"
+  spec = importlib.util.spec_from_file_location("guarded_powerbi_export", path)
+  exporter = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(exporter)
+  with TemporaryDirectory() as folder:
+   output = Path(folder) / "overview.json"
+   previous = b'{"last_valid": true}\n'
+   output.write_bytes(previous)
+   args = ["exporter", "--repo", folder, "--output", str(output), "--require-chart-inputs"]
+   with patch.object(sys, "argv", args), patch.object(
+       exporter, "collect", side_effect=ValueError("weather_daily: source rows are missing")
+   ) as collect, patch.object(sys, "stderr"):
+    with self.assertRaises(SystemExit) as raised:
+     exporter.main()
+   self.assertEqual(raised.exception.code, 1)
+   collect.assert_called_once_with(Path(folder).resolve(), require_chart_inputs=True)
+   self.assertEqual(output.read_bytes(), previous)

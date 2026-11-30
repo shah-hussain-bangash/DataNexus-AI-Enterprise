@@ -1,0 +1,105 @@
+table WeatherRecent
+
+	column station_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: station_id
+
+	column station_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: station_name
+
+	column observation_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: observation_id
+
+	column observed_utc
+		dataType: string
+		summarizeBy: none
+		sourceColumn: observed_utc
+
+	column latitude
+		dataType: double
+		summarizeBy: none
+		sourceColumn: latitude
+
+	column longitude
+		dataType: double
+		summarizeBy: none
+		sourceColumn: longitude
+
+	column description
+		dataType: string
+		summarizeBy: none
+		sourceColumn: description
+
+	column temperature_c
+		dataType: double
+		summarizeBy: none
+		sourceColumn: temperature_c
+
+	column temperature_c_quality
+		dataType: string
+		summarizeBy: none
+		sourceColumn: temperature_c_quality
+
+	column relative_humidity_pct
+		dataType: double
+		summarizeBy: none
+		sourceColumn: relative_humidity_pct
+
+	column relative_humidity_pct_quality
+		dataType: string
+		summarizeBy: none
+		sourceColumn: relative_humidity_pct_quality
+
+	column wind_speed_kmh
+		dataType: double
+		summarizeBy: none
+		sourceColumn: wind_speed_kmh
+
+	column wind_speed_kmh_quality
+		dataType: string
+		summarizeBy: none
+		sourceColumn: wind_speed_kmh_quality
+
+	column wind_direction_deg
+		dataType: double
+		summarizeBy: none
+		sourceColumn: wind_direction_deg
+
+	column wind_direction_deg_quality
+		dataType: string
+		summarizeBy: none
+		sourceColumn: wind_direction_deg_quality
+
+	column pressure_pa
+		dataType: double
+		summarizeBy: none
+		sourceColumn: pressure_pa
+
+	column pressure_pa_quality
+		dataType: string
+		summarizeBy: none
+		sourceColumn: pressure_pa_quality
+
+	column precipitation_hour_mm
+		dataType: double
+		summarizeBy: none
+		sourceColumn: precipitation_hour_mm
+
+	column precipitation_hour_mm_quality
+		dataType: string
+		summarizeBy: none
+		sourceColumn: precipitation_hour_mm_quality
+
+	partition WeatherRecent = m
+		mode: import
+		source =
+				let
+				    Inventory = Json.Document(File.Contents(PowerBIDataRoot & "\DataNexus_Overview_Data.json")),
+				    Rows = Table.FromRecords(Inventory[weather_recent], type table [station_id=text, station_name=text, observation_id=text, observed_utc=text, latitude=nullable number, longitude=nullable number, description=text, temperature_c=nullable number, temperature_c_quality=text, relative_humidity_pct=nullable number, relative_humidity_pct_quality=text, wind_speed_kmh=nullable number, wind_speed_kmh_quality=text, wind_direction_deg=nullable number, wind_direction_deg_quality=text, pressure_pa=nullable number, pressure_pa_quality=text, precipitation_hour_mm=nullable number, precipitation_hour_mm_quality=text])
+				in
+				    Rows

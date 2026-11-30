@@ -1,0 +1,31 @@
+table RecentSnapshots
+
+	column Domain
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Domain
+
+	column Reading
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Reading
+
+	column 'Source UTC'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Source UTC
+
+	column Status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Status
+
+	partition RecentSnapshots = m
+		mode: import
+		source =
+				let
+				    Inventory = Json.Document(File.Contents(PowerBIDataRoot & "\DataNexus_Overview_Data.json")),
+				    Raw = Record.FieldOrDefault(Inventory, "recent_snapshots", {}),
+				    Rows = Table.FromRecords(Raw, type table [Domain=text, Reading=nullable text, #"Source UTC"=nullable text, Status=text])
+				in
+				    Rows

@@ -1,7 +1,14 @@
 # DataNexus Power BI overview
 
-Six-page editable Power BI project: platform overview, sources and telemetry,
-pipeline assurance, taxi executive view, daily performance, and taxi quality.
+Open the **All data** page for nine charts across eight domains. Urban Mobility
+has two charts, covering NYC Yellow Taxi and MTA. The remaining domains are
+Aviation, Seismic Activity, Weather, Coastal Water Levels, River Discharge,
+Energy, and Dubai Property. The report also includes six detail pages.
+
+The recent snapshot table below the charts shows the latest stored readings
+for seismic activity, weather, coastal levels, river discharge, and PJM demand.
+The time column shows the source timestamp in UTC. The snapshots are acquired
+on demand. The historical charts retain their original sources.
 
 Open `DataNexus_EndToEnd.pbip` in Power BI Desktop. Set the `DataNexusRoot` and
 `PowerBIDataRoot` Power Query parameters to your local folders, then refresh.
@@ -36,3 +43,11 @@ Stored MTA observations and the aviation sample are historical evidence.
 Planned sources and unverified runtime services are labelled. Reporting integrity
 does not imply production approval. No live provider collection or cloud Power BI
 publication is configured by this folder.
+
+## Local source coverage
+
+The All data page reads local snapshots and uses each chart's date range and
+units. Use Domain coverage to trace empty charts to their source status. The
+Dubai property chart uses a local CSV sample for internal review. See the
+[data connection instructions](../../docs/13-powerbi/data-connection-first.md)
+for local setup and refresh steps.

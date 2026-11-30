@@ -1,0 +1,71 @@
+table RiverRecent
+
+	column station_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: station_id
+
+	column time_series_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: time_series_id
+
+	column time_utc
+		dataType: string
+		summarizeBy: none
+		sourceColumn: time_utc
+
+	column discharge_cfs
+		dataType: double
+		summarizeBy: none
+		sourceColumn: discharge_cfs
+
+	column unit
+		dataType: string
+		summarizeBy: none
+		sourceColumn: unit
+
+	column parameter_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: parameter_code
+
+	column approval_status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: approval_status
+
+	column qualifier
+		dataType: string
+		summarizeBy: none
+		sourceColumn: qualifier
+
+	column retrieved_at_utc
+		dataType: string
+		summarizeBy: none
+		sourceColumn: retrieved_at_utc
+
+	column exported_at_utc
+		dataType: string
+		summarizeBy: none
+		sourceColumn: exported_at_utc
+
+	column age_seconds_at_export
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: age_seconds_at_export
+
+	column freshness_at_export
+		dataType: string
+		summarizeBy: none
+		sourceColumn: freshness_at_export
+
+	partition RiverRecent = m
+		mode: import
+		source =
+				let
+				    Inventory = Json.Document(File.Contents(PowerBIDataRoot & "\DataNexus_Overview_Data.json")),
+				    Raw = Record.FieldOrDefault(Inventory, "river_recent", {}),
+				    Rows = Table.FromRecords(Raw, type table [station_id=text, time_series_id=text, time_utc=text, discharge_cfs=number, unit=text, parameter_code=text, approval_status=text, qualifier=nullable text, retrieved_at_utc=text, exported_at_utc=text, age_seconds_at_export=Int64.Type, freshness_at_export=text])
+				in
+				    Rows
