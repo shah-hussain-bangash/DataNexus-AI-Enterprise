@@ -4,6 +4,7 @@ from bisect import bisect_left
 from collections import Counter, defaultdict
 from threading import Lock
 from time import perf_counter
+from uuid import uuid4
 
 
 METRICS_PATH = "/api/v1/operations/request-metrics"
@@ -13,6 +14,8 @@ LATENCY_BOUNDS_MS = (10, 50, 100, 250, 500, 1000)
 class RequestMetrics:
     def __init__(self):
         self._lock = Lock()
+        self._process_id = uuid4().hex
+        self._snapshot_sequence = 0
         self._statuses = defaultdict(Counter)
         self._latencies = defaultdict(Counter)
 
@@ -25,6 +28,8 @@ class RequestMetrics:
 
     def snapshot(self):
         with self._lock:
+            self._snapshot_sequence += 1
+            sequence = self._snapshot_sequence
             routes = {
                 route: {
                     "requests": sum(statuses.values()),
@@ -38,6 +43,8 @@ class RequestMetrics:
             }
         return {
             "scope": "single_api_process_since_start",
+            "process_instance_id": self._process_id,
+            "snapshot_sequence": sequence,
             "latency_upper_bounds_ms": list(LATENCY_BOUNDS_MS),
             "routes": routes,
         }
