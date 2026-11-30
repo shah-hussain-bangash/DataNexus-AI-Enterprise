@@ -20,10 +20,13 @@ from mta_incident_review import review_status
 from mta_investigation import investigate
 import mta_human_review as human_review
 from mta_recovery_evidence import latest_recovery
+from request_metrics import METRICS_PATH, RequestMetrics, RequestMetricsMiddleware
 from login_throttle import throttle, WINDOW_SECONDS
 from audit_store import enabled as audit_enabled, initialize as initialize_audit, record_event, recent_events
 DB_PATH = os.getenv("DATANEXUS_SQLITE_PATH", "/opt/project/data/dev/aviation.sqlite3")
 app = FastAPI(title="DataNexus Portal API", version="0.2.1")
+request_stats = RequestMetrics()
+app.add_middleware(RequestMetricsMiddleware, metrics=request_stats)
 
 @app.on_event("startup")
 def startup_audit():
@@ -33,6 +36,11 @@ def startup_audit():
 class LoginRequest(BaseModel):
     username: str = Field(min_length=1, max_length=100)
     password: str = Field(min_length=1, max_length=1024)
+@app.get(METRICS_PATH)
+def request_metrics(response: Response, user: dict = Depends(require_permission("readiness:read"))):
+    response.headers["Cache-Control"] = "no-store"
+    return request_stats.snapshot()
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "datanexus-portal-api", "version": "0.2.0"}
