@@ -25,7 +25,7 @@ def sha(path):
         for block in iter(lambda:f.read(1048576),b''):h.update(block)
     return h.hexdigest()
 
-def collect(repo, *, require_chart_inputs=False):
+def collect(repo, *, require_chart_inputs=False, usgs_recent_dir=None):
     data=repo/'data/dev'; now=datetime.now(timezone.utc).isoformat()
     gold=data/'nyc_tlc/silver_gold_2024_01'
     snap=json.loads((gold/'reporting_preview.json').read_text(encoding='utf-8'))
@@ -63,6 +63,26 @@ def collect(repo, *, require_chart_inputs=False):
     usgs=load_module('datanexus_usgs',repo/'scripts/ingest_usgs_seismic.py')
     seismic_data=usgs.load(data/'usgs_seismic')
     seismic=seismic_data['records'] if seismic_data else []
+    recent_module = load_module(
+        "datanexus_usgs_recent", Path(__file__).resolve().parents[2] / "scripts" / "ingest_usgs_recent.py"
+    )
+    recent_data = recent_module.load(usgs_recent_dir if usgs_recent_dir is not None else data / "usgs_recent")
+    recent_events = recent_data["records"] if recent_data else []
+    recent_snapshot = []
+    if recent_data:
+        recent_meta = recent_data["metadata"]
+        age = int((datetime.now(timezone.utc) - datetime.fromisoformat(recent_meta["provider_generated_utc"])).total_seconds())
+        recent_snapshot.append({
+            "provider_generated_utc": recent_meta["provider_generated_utc"],
+            "retrieved_at_utc": recent_meta["retrieved_at_utc"],
+            "exported_at_utc": now,
+            "age_seconds_at_export": age,
+            "event_count": len(recent_events),
+            "freshness_at_export": "Clock difference" if age < 0 else (
+                "Within 15 minutes" if age <= 900 else "Older than 15 minutes"
+            ),
+            "mode": "Stored on-demand snapshot",
+        })
     noaa=load_module('datanexus_noaa_weather',repo/'scripts/ingest_noaa_weather.py')
     weather_data=noaa.load(data/'noaa_weather')
     weather=weather_data['records'] if weather_data else []
@@ -197,6 +217,15 @@ def collect(repo, *, require_chart_inputs=False):
             'Status':'Local CSV only; official provenance and reuse review pending',
             'Evidence':'Schema checks and SHA-256; source not independently verified',
             'Scope':'Area/date/property type aggregates; no party identifiers'})
+    if recent_snapshot:
+        sources.append({
+            "Feed": "USGS M2.5+ Past Day", "Domain": "Seismic Activity",
+            "Mode": "On-demand recent snapshot", "Records": len(recent_events),
+            "Unit": "published events", "Observed UTC": recent_snapshot[0]["provider_generated_utc"],
+            "Status": recent_snapshot[0]["freshness_at_export"],
+            "Evidence": "Official GeoJSON with timestamp, count and record digest",
+            "Scope": "Provider past-day feed",
+        })
     feed_count=sum((x['Records'] or 0)>0 and x['Status']!='Local CSV only; official provenance and reuse review pending' for x in sources)
     domains=len(set(x['Domain'] for x in sources))
     metrics={'captured_utc':now,'local_feeds':feed_count,'catalog_feeds':len(sources),'catalog_domains':domains,'approved_controls':gate['passed'],'required_controls':gate['required'],'release_status':gate['status'],'aviation_events':av['events'],'aviation_aircraft':av['aircraft'],'aviation_positions':av['positions'],'aviation_latest':av['latest'],'mta_observations':len(mta),'mta_latest_entities':latest.get('entities'),'mta_latest_trip_updates':latest.get('trip_updates'),'mta_latest_vehicle_positions':latest.get('vehicle_positions'),'mta_latest_alerts':latest.get('alerts'),'mta_latest_provider_utc':latest.get('provider_timestamp_utc'),'mta_latest_observed_utc':latest.get('observed_at_utc'),'continuous_feeds_verified':0,'integrity_checks_passed':sum(checks.values()),'integrity_checks_total':len(checks)}
@@ -218,7 +247,7 @@ def collect(repo, *, require_chart_inputs=False):
         ('Production release',gate['status'],f"{gate['passed']}/{gate['required']} controls have approved evidence metadata"),
     ]]
     controls=[{'Control':x['control'].replace('_',' ').title(),'Status':'Approved evidence' if x['verified'] else 'No approved evidence','Detail':x['reason'],'Approved':int(x['verified'])} for x in gate['controls']]
-    payload = {'metrics':[metrics],'sources':sources,'pipeline':pipeline,'services':services,'controls':controls,'mta':mta,'aviation_daily':av_series,'domain_coverage':domain_coverage,'seismic_events':seismic,'weather_daily':weather,'coastal_hourly':coastal_rows,'river_daily':river_rows,'energy_hourly':energy_rows,'property_daily':property_rows,'checks':[{'Check':k,'Result':'Passed' if v else 'Failed'} for k,v in checks.items()]}
+    payload = {'metrics':[metrics],'sources':sources,'pipeline':pipeline,'services':services,'controls':controls,'mta':mta,'aviation_daily':av_series,'domain_coverage':domain_coverage,'seismic_events':seismic,'seismic_recent':recent_events,'seismic_recent_snapshot':recent_snapshot,'weather_daily':weather,'coastal_hourly':coastal_rows,'river_daily':river_rows,'energy_hourly':energy_rows,'property_daily':property_rows,'checks':[{'Check':k,'Result':'Passed' if v else 'Failed'} for k,v in checks.items()]}
 
     if require_chart_inputs:
         verifier_path = Path(__file__).resolve().parents[2] / "scripts" / "verify_powerbi_snapshot.py"
@@ -233,9 +262,11 @@ def main():
     p.add_argument('--output',type=Path,default=Path(__file__).resolve().parent/'DataNexus_Overview_Data.json')
     p.add_argument('--require-chart-inputs', action='store_true',
                    help='Replace the overview only if all nine chart inputs pass verification.')
+    p.add_argument('--usgs-recent-dir', type=Path, help='Override the directory of stored USGS recent snapshots.')
     args = p.parse_args()
     try:
-        payload = collect(args.repo.resolve(), require_chart_inputs=args.require_chart_inputs)
+        options = {'usgs_recent_dir': args.usgs_recent_dir.resolve()} if args.usgs_recent_dir else {}
+        payload = collect(args.repo.resolve(), require_chart_inputs=args.require_chart_inputs, **options)
     except ValueError as exc:
         p.exit(1, f"Overview export rejected: {exc}\n")
     args.output.parent.mkdir(parents=True, exist_ok=True)
