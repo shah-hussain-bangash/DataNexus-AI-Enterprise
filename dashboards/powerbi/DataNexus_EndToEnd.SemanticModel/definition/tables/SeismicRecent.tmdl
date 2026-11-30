@@ -1,0 +1,75 @@
+/// Official USGS recent past-day snapshot; timestamps are UTC; stored on demand, not continuous collection.
+table SeismicRecent
+
+	measure 'Recent Seismic Events' = COUNTROWS(SeismicRecent)
+		formatString: #,0
+		displayFolder: Recent USGS Snapshot
+
+	column event_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: event_id
+
+	column date
+		dataType: dateTime
+		formatString: dd MMM yyyy
+		summarizeBy: none
+		sourceColumn: date
+
+	column event_utc
+		dataType: string
+		summarizeBy: none
+		sourceColumn: event_utc
+
+	column updated_utc
+		dataType: string
+		summarizeBy: none
+		sourceColumn: updated_utc
+
+	column magnitude
+		dataType: double
+		summarizeBy: none
+		sourceColumn: magnitude
+
+	column latitude
+		dataType: double
+		summarizeBy: none
+		sourceColumn: latitude
+
+	column longitude
+		dataType: double
+		summarizeBy: none
+		sourceColumn: longitude
+
+	column depth_km
+		dataType: double
+		summarizeBy: none
+		sourceColumn: depth_km
+
+	column place
+		dataType: string
+		summarizeBy: none
+		sourceColumn: place
+
+	column provider_status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: provider_status
+
+	column event_type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: event_type
+
+	partition SeismicRecent = m
+		mode: import
+		source =
+				let
+				    Inventory = Json.Document(File.Contents(PowerBIDataRoot & "\DataNexus_Overview_Data.json")),
+				    Raw = Inventory[seismic_recent],
+				    Empty = #table(type table [event_id=text,date=date,event_utc=text,updated_utc=text,magnitude=number,latitude=number,longitude=number,depth_km=number,place=text,provider_status=text,event_type=text], {}),
+				    Rows = if List.Count(Raw)=0 then Empty else Table.FromRecords(Raw),
+				    Typed = Table.TransformColumnTypes(Rows, {{"event_id",type text},{"date",type date},{"event_utc",type text},{"updated_utc",type text},{"magnitude",type number},{"latitude",type number},{"longitude",type number},{"depth_km",type number},{"place",type text},{"provider_status",type text},{"event_type",type text}})
+				in
+				    Typed
+
