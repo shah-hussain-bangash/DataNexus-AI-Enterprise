@@ -55,6 +55,15 @@
   white-space: nowrap;
 }
 .nx-top-session button:hover { background: #edf6fa; }
+.nx-share-link { display: inline-flex; align-items: center; gap: 5px; }
+.nx-copy-status { margin: 0; color: #145167; }
+.nx-copy-status:not(:empty) {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border: 1px solid #b9d8e5;
+  border-radius: 8px;
+  background: #eaf6fb;
+}
 .nx-session-error { padding: 10px; color: #9a2941; background: #fff1f2; }
 .nx-content { padding-inline: clamp(16px, 2.4vw, 38px); }
 
@@ -200,5 +209,6 @@
   .nx-shell .nx-home-tile { grid-template-columns: auto minmax(0, 1fr); gap: 6px; }
   .nx-home-section-heading { display: block; }
   .nx-home-section-heading p { margin-top: 3px; }
+  .nx-top > .nx-top-session > span { display: none; }
   .nx-top-breadcrumb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Activity,Bell,Building2,CloudSun,Database,Droplets,FileBarChart,Gauge,Layers3,MapPin,Menu,Plane,Radio,Search,ShieldCheck,Sparkles,TrainFront,Waves,Zap} from "lucide-react";
+import {Activity,Bell,Building2,CloudSun,Database,Droplets,FileBarChart,Gauge,Layers3,Link2,MapPin,Menu,Plane,Radio,Search,ShieldCheck,Sparkles,TrainFront,Waves,Zap} from "lucide-react";
 import "./workspaces.css";
 import "./studio.css";
 import "./finishing.css";
@@ -61,6 +61,16 @@ useEffect(() => {
   return () => window.removeEventListener("popstate", restoreLocation);
 }, []);
 const [signOutError, setSignOutError] = useState("");
+const [copyStatus, setCopyStatus] = useState("");
+async function copyWorkspaceLink() {
+  setCopyStatus("");
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    setCopyStatus("Workspace link copied.");
+  } catch {
+    setCopyStatus("Could not copy the link. You can copy it from your browser’s address bar.");
+  }
+}
 const navigation = useRef<HTMLElement>(null);
 const menuTrigger = useRef<HTMLButtonElement>(null);
 const menuClose = useRef<HTMLButtonElement>(null);
@@ -115,6 +125,7 @@ async function signOut() {
   }
 }
 function navigate(id: Id, view: Mode) {
+  setCopyStatus("");
   if (mobile) closeMenu();
   if (id === domain && view === mode) return;
 
@@ -133,7 +144,11 @@ const fields=[["Historical source",data.historical],["Latest upstream",data.late
 return <div className="nx-shell">{mobile&&<button type="button" className="nx-backdrop" onClick={closeMenu} tabIndex={-1} aria-hidden="true"/>}<aside id="nx-workspace-navigation" ref={navigation} role={mobile?"dialog":undefined} aria-modal={mobile||undefined} aria-label={mobile?"Workspace navigation":undefined} className={"nx-sidebar "+(mobile?"open":"")}><div className="nx-brand"><Image src="/images/datanexus-nexus-mark.webp" width={33} height={33} alt="" unoptimized /> <div>DataNexus<strong>AI Enterprise</strong></div><button className="nx-sidebar-close" type="button" ref={menuClose} onClick={closeMenu} aria-label="Close navigation menu">×</button></div><nav aria-label="Workspace home" className="nx-home-nav">
 <button type="button" className={mode==="overview"?"active":""} aria-current={mode==="overview"?"page":undefined} onClick={()=>navigate(domain,"overview")}><Layers3 size={17}/> Overview</button>
 </nav><small>DATA WORKSPACES</small><nav>{domains.filter(x=>(x.name+x.historical+x.latest).toLowerCase().includes(search.toLowerCase())).map(x=><button key={x.id} className={domain===x.id&&["historical","live","station"].includes(mode)?"active":""} onClick={()=>navigate(x.id,"historical")}><x.icon size={17}/>{x.name}</button>)}</nav><small>REPORTING & GOVERNANCE</small><nav>{modes.filter(x=>["explore","catalog","alerts","account","health","reports","roadmap","capabilities","powerbi-studio","ai-studio","security-studio","operations-studio","experience","implementation"].includes(x[0])).map(([id,label,Icon])=><button key={id} className={mode===id?"active":""} onClick={()=>navigate(domain,id)}><Icon size={17}/>{label}</button>)}</nav><div className="nx-side-bottom"><Link href={aviationUrl}><Plane size={16}/> Aviation</Link><Link href="/dubai-property"><Building2 size={16}/> Dubai Property UI</Link></div></aside><main className="nx-main"><header className="nx-top"><button type="button" className="nx-mobile" ref={menuTrigger} onClick={()=>setMobile(true)} aria-label="Open menu" aria-expanded={mobile} aria-controls="nx-workspace-navigation"><Menu size={20}/></button><span className="nx-top-breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>{activeLabel}</strong></span>
-<div className="nx-top-session">{hostedDemo && <span>Hosted demo</span>}<button type="button" onClick={() => void signOut()}>Sign out</button></div></header><div className="nx-content">
+<div className="nx-top-session">{hostedDemo && <span>Hosted demo</span>}
+<button type="button" className="nx-share-link" onClick={() => void copyWorkspaceLink()}>
+<Link2 size={15} aria-hidden="true"/> Copy link
+</button><button type="button" onClick={() => void signOut()}>Sign out</button></div></header><div className="nx-content">
+<p className="nx-copy-status" role="status">{copyStatus}</p>
 {signOutError && <p className="nx-session-error" role="alert">{signOutError}</p>}
 {mode==="overview" ? <PortalOverview domains={domains} aviationUrl={aviationUrl} hostedDemo={hostedDemo}
   onDomain={id=>navigate(id,"historical")} onShortcut={view=>navigate(domain,view)} /> : <>
