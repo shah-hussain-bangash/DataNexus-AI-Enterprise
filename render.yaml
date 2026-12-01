@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: datanexus-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/render/Dockerfile
+    healthCheckPath: /sign-in
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATANEXUS_DEMO_PASSWORD
+        generateValue: true
+      - key: DATANEXUS_SESSION_SECRET
+        generateValue: true
