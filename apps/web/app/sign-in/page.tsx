@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import {
   Activity, ArrowRight, Building2, CloudSun, Droplets, Eye, EyeOff,
-  LockKeyhole, Plane, TrainFront, Waves, Zap,
+  Plane, TrainFront, Waves, Zap,
 } from "lucide-react";
 
 const hostedDemo = process.env.NEXT_PUBLIC_DATANEXUS_HOSTED_DEMO === "true";
@@ -98,20 +98,16 @@ export default function SignIn() {
       </header>
 
       <section className="dn-entry-intro" aria-labelledby="entry-title">
-        <h1 id="entry-title">
-          <span>Big data.</span> <span>Generative AI.</span> <span>Agentic AI.</span>
-        </h1>
-        <p>Explore how eight data domains come together in a workspace for historical analytics, Power BI, and governed AI workflows.</p>
+        <h1 id="entry-title">From raw data to <span>governed AI.</span></h1>
+        <p>Explore how DataNexus brings eight data domains into one workspace for Power BI reporting, generative AI, and agentic AI workflows.</p>
       </section>
 
       <section className="dn-entry-project" aria-label="Project overview">
-        <div className="dn-entry-lockup">
-          <Image src={logoSource} width={128} height={128} alt="" unoptimized />
-          <div className="dn-entry-wordmark">
-            <strong>DataNexus</strong>
-            <span>AI Enterprise</span>
-          </div>
-        </div>
+        <dl className="dn-entry-facts">
+          <div><dt>Data domains</dt><dd>8</dd></div>
+          <div><dt>Capability designs</dt><dd>72</dd></div>
+          <div><dt>Reporting</dt><dd>Power BI</dd></div>
+        </dl>
         <section className="dn-entry-domains" aria-labelledby="entry-domains-title">
           <h2 id="entry-domains-title">Data domains</h2>
           <ul className="dn-entry-grid">
@@ -124,27 +120,32 @@ export default function SignIn() {
 
       <section className="dn-entry-access" aria-labelledby="entry-signin-title">
         <div className="dn-entry-access-header">
-          <span className="dn-entry-lock" aria-hidden="true"><LockKeyhole size={20} strokeWidth={1.8} /></span>
-          <h2 id="entry-signin-title">Sign in to DataNexus</h2>
-          <p>Access your enterprise workspace.</p>
+          <Image src={logoSource} width={38} height={38} alt="" unoptimized />
+          <div>
+            <h2 id="entry-signin-title">Sign in to DataNexus</h2>
+            <p>{hostedDemo ? "Explore the public demo or use your account." : "Access your enterprise workspace."}</p>
+          </div>
         </div>
 
-        {form}
-
-        {hostedDemo ? (
+        {hostedDemo && (
           <aside className="dn-entry-demo" aria-labelledby="entry-demo-title">
             <h3 id="entry-demo-title">Public demo</h3>
-            <p>Read-only workspace with synthetic data.</p>
-            <dl>
-              <div><dt>Username</dt><dd><code>{demoCredentials.username}</code></dd></div>
-              <div><dt>Password</dt><dd><code>{demoCredentials.password}</code></dd></div>
-            </dl>
+            <p>Read-only access with synthetic data.</p>
             <button className="dn-entry-launch" type="button" disabled={Boolean(pending)}
               onClick={() => void signIn("demo")}>
               {pending === "demo" ? "Opening demo…" : "Launch live demo"} <ArrowRight size={17} aria-hidden="true" />
             </button>
+            <dl>
+              <div><dt>Username</dt><dd><code>{demoCredentials.username}</code></dd></div>
+              <div><dt>Password</dt><dd><code>{demoCredentials.password}</code></dd></div>
+            </dl>
           </aside>
-        ) : (
+        )}
+
+        {hostedDemo && <h3 className="dn-entry-form-title">Sign in with credentials</h3>}
+        {form}
+
+        {!hostedDemo && (
           <p className="dn-entry-local-help">To configure local access, run <code>python scripts/create_portal_env.py</code> from the project directory.</p>
         )}
         {error && <p className="dn-entry-error" role="alert">{error}</p>}
