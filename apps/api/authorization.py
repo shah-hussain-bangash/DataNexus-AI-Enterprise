@@ -1,6 +1,6 @@
 """P0.3 local API authorization policy.
 
-This is a fail-closed authorization layer for a single local administrator,
+This is a fail-closed policy for local administrators and hosted demo visitors,
 NOT enterprise multi-user RBAC, MFA, SSO, or an organization identity provider.
 Permissions are checked on the API, never inferred from frontend navigation.
 """
@@ -11,6 +11,9 @@ PERMISSIONS = {
     "admin": frozenset({
         "aviation:read", "quality:read", "overview:read", "audit:read",
         "catalog:read", "readiness:read"
+    }),
+    "demo_viewer": frozenset({
+        "aviation:read", "quality:read", "overview:read", "catalog:read", "readiness:read"
     }),
 }
 

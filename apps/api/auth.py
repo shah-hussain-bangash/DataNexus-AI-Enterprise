@@ -1,4 +1,4 @@
-"""Local-only single-user auth for DataNexus Phase 3A.2.
+"""Signed sessions for the local administrator and optional hosted demo visitor.
 
 Uses PBKDF2-HMAC SHA256 credential verification and short-lived HMAC-signed
 tokens. NOT enterprise SSO, multi-user RBAC, MFA or identity federation.
@@ -85,21 +85,32 @@ def verify_token(token, secret, now=None):
         return None
 
 
+def accounts(admin_username, admin_digest):
+    configured = {admin_username: ("admin", admin_digest)}
+    visitor_digest = os.getenv("DATANEXUS_DEMO_VIEWER_PASSWORD_HASH")
+    if visitor_digest and admin_username != "demo":
+        configured["demo"] = ("demo_viewer", visitor_digest)
+    return configured
+
+
 def authenticate(username, password):
-    secret, configured_username, digest, tenant = settings()
-    # Verify password even if username differs to reduce timing differences.
-    valid_password = verify_password(password, digest)
-    if not hmac.compare_digest(username.encode("utf-8"), configured_username.encode("utf-8")) or not valid_password:
+    secret, admin_username, admin_digest, tenant = settings()
+    account = accounts(admin_username, admin_digest).get(username)
+    # Always verify a password hash, even for an unknown username.
+    valid_password = verify_password(password, account[1] if account else admin_digest)
+    if account is None or not valid_password:
         return None
-    return issue_token(configured_username, "admin", tenant, secret)
+    return issue_token(username, account[0], tenant, secret)
 
 
 def require_user(authorization: str | None = Header(default=None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Authentication required")
-    secret, configured_username, _, tenant = settings()
+    secret, admin_username, admin_digest, tenant = settings()
     payload = verify_token(authorization[7:], secret)
-    if (payload is None or payload["sub"] != configured_username or payload["tenant_id"] != tenant
-            or payload["role"] != "admin"):
+    if payload is None or payload["tenant_id"] != tenant:
         raise HTTPException(status_code=401, detail="Session expired or invalid")
-    return {"username": configured_username, "role": "admin", "tenant_id": tenant}
+    account = accounts(admin_username, admin_digest).get(payload["sub"])
+    if account is None or payload["role"] != account[0]:
+        raise HTTPException(status_code=401, detail="Session expired or invalid")
+    return {"username": payload["sub"], "role": account[0], "tenant_id": tenant}

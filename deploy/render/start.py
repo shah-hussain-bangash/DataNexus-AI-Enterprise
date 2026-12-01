@@ -86,6 +86,8 @@ def main():
         api_env = dict(
             os.environ, DATANEXUS_ADMIN_USERNAME="demo-admin", DATANEXUS_ADMIN_TENANT="render-demo",
             DATANEXUS_ADMIN_PASSWORD_HASH=hash_password(password),
+            # This published passphrase is limited to the synthetic demo visitor.
+            DATANEXUS_DEMO_VIEWER_PASSWORD_HASH=hash_password("DataNexus-Preview-2026"),
             DATANEXUS_SESSION_SECRET=hashlib.sha256(secret.encode()).hexdigest(),
             DATANEXUS_DATA_ROOT=directory, DATANEXUS_SQLITE_PATH=str(database),
             DATANEXUS_AUDIT_REQUIRED="false",

@@ -50,7 +50,7 @@ export default function SignIn() {
         <button className="signin-submit" disabled={working} type="submit">{working ? "Signing in…" : "Enter the workspace"}<ArrowRight size={17}/></button>
       </form>
       <div className="signin-notice"><CheckCircle2 size={17}/><span>{hostedDemo ? "Demo access uses a username and password. Workspace data is synthetic." : "Protected local session with PostgreSQL authentication auditing when enabled. Enterprise SSO, MFA and RBAC are not yet implemented."}</span></div></div>
-      <div className="signin-help">{hostedDemo ? "Use the demo credentials supplied by the workspace administrator." : <>Need to configure access? Run <code>python scripts/create_portal_env.py</code> from the repository.</>}</div>
+      <div className="signin-help">{hostedDemo ? <>Demo username <code>demo</code><br/>Demo password <code>DataNexus-Preview-2026</code></> : <>Need to configure access? Run <code>python scripts/create_portal_env.py</code> from the repository.</>}</div>
     </main>
   </div>;
 }
