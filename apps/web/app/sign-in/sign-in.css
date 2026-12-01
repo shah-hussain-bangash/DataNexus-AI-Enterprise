@@ -138,7 +138,66 @@
 }
 .dn-entry-access p { margin: 0; color: #425e76; font-size: .86rem; line-height: 1.5; }
 
-.dn-entry-launch, .dn-entry-submit { margin-top: 5px; border: 1px solid #064560; background: #064560; color: #fff; }
+.dn-entry-launch, .dn-entry-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 9px;
+  font-size: .88rem;
+  font-weight: 740;
+  cursor: pointer;
+}
+
+.dn-entry-form { display: grid; gap: 7px; margin-top: 15px; }
+.dn-entry-form label { font-size: .81rem; font-weight: 700; }
+.dn-entry-form label:not(:first-child) { margin-top: 4px; }
+.dn-entry-form input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #a8c2d3;
+  border-radius: 8px;
+  background: #fff;
+  color: #102a47;
+  font: inherit;
+  font-size: 1rem;
+}
+.dn-entry-form input::placeholder { color: #526b80; font-size: .83rem; }
+.dn-entry-password { position: relative; }
+.dn-entry-password input { padding-right: 48px; }
+.dn-entry-password button {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #345e75;
+  cursor: pointer;
+}
+
+.dn-entry-demo {
+  margin-top: 15px;
+  padding: 12px;
+  border: 1px solid #cfe3ef;
+  border-radius: 12px;
+  background: #e7f6fb;
+}
+.dn-entry-demo h3 { margin: 0 0 3px; font-size: .88rem; }
+.dn-entry-demo p { font-size: .77rem; }
+.dn-entry-demo dl { display: grid; gap: 4px; margin: 8px 0; }
+.dn-entry-demo dl div { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 6px; font-size: .78rem; }
+.dn-entry-demo dt { color: #425e76; }
+.dn-entry-demo dd { margin: 0; overflow-wrap: anywhere; color: #10405b; }
+.dn-entry-launch { border: 1px solid #a1bfce; background: #fff; color: #064560; }
+.dn-entry-launch:hover { background: #d9edf5; }
+.dn-entry-submit { margin-top: 5px; border: 1px solid #064560; background: #064560; color: #fff; }
 .dn-entry-submit:hover { background: #063353; }
 .dn-entry button:disabled { opacity: .66; cursor: wait; }
 .dn-entry :is(button, input):focus-visible { outline: 2px solid #08658a; outline-offset: 3px; }
