@@ -99,7 +99,7 @@ export default function SignIn() {
 
       <section className="dn-entry-intro" aria-labelledby="entry-title">
         <h1 id="entry-title">From raw data to <span>governed AI.</span></h1>
-        <p>Explore how DataNexus brings eight data domains into one workspace for Power BI reporting, generative AI, and agentic AI workflows.</p>
+        <p>Explore historical analytics, Power BI reporting, generative AI, and agentic AI across eight data domains.</p>
       </section>
 
       <section className="dn-entry-project" aria-label="Project overview">
