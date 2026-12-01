@@ -2,89 +2,78 @@
 
 **Enterprise Big Data, Generative AI, Agentic AI, Cloud Infrastructure, Security & Governance Platform**
 
-> **Project status:** Architecture and engineering foundation. Production deployment, benchmarks, and end-to-end implementation are **not yet complete**. This repository distinguishes targets from verified outcomes.
+> **Project status:** Local historical reporting and the one-page Power BI dashboard are implemented. Production deployment, continuous streaming, benchmarks and enterprise release validation are **not yet complete**. This repository distinguishes targets from verified outcomes.
 
 ## Mission
 Build a secure, reproducible, cloud-native platform for real-time and batch data processing, governed AI investigation, multilingual analytics, and evidence-backed human decisions.
 
 <!-- powerbi-report-gallery:start -->
-## Power BI data analysis report
+## One-page Power BI dashboard
 
-The six-page [editable Power BI project](dashboards/powerbi) connects local
-DataNexus reporting evidence with source coverage, processing reconciliation,
-quality checks and historical trip analysis.
+The [editable Power BI project](dashboards/powerbi) brings **nine local DataNexus
+datasets into one dashboard**. Select a dataset to update the five KPI cards,
+weekday pattern, daily trend, daily value chart, record-quality donut and daily
+analysis table together. Date and region controls refine the selected source;
+metric labels and units change with the dataset.
 
-**Screenshots captured: 27 November 2026.** The taxi analysis covers **January
-2024 pickup dates**; these are historical snapshots, not live telemetry.
-The taxi reporting snapshot was generated on 26 November 2026 at 10:19 UTC;
-the platform evidence snapshot was captured on 27 November 2026 at 06:14 UTC.
+![DataNexus AI single-page Power BI dashboard with dataset, date and region controls, five KPIs, linked charts and daily detail](docs/assets/powerbi/unified-dashboard.png)
 
-| Analysis measure | Value shown |
+**Dashboard and data summary updated: 1 December 2026.** The image shows the
+NYC Taxi selection. It is a static screenshot of the actual Power BI report;
+the data below describes historical local snapshots, not live provider feeds.
+
+### Available data
+
+| Dataset | Snapshot coverage | Available data |
+|---|---|---|
+| NYC Taxi | 1–31 January 2024 | 2,926,979 accepted trips with January pickup dates |
+| MTA Transit | 1–31 January 2024 | 92,887,763 ridership entries across 311,901 station-hour records |
+| Aviation | 31 December 2025 | 2 stored sample observations |
+| Weather & Climate | 1–31 January 2024 | 31 daily observations at NOAA Central Park station USW00094728 |
+| Coastal Water | 1–7 January 2024 | 168 hourly water-height observations at NOAA station 8518750; meters above MLLW |
+| River & Watershed | 1–7 January 2024 | 7 daily discharge observations at USGS 01491000; cubic feet per second |
+| Seismic Activity | 1–7 January 2024 | 178 global USGS earthquake events with magnitude at least 4.5 |
+| Energy Grid | 1–7 January 2024 | 162 observed PJM demand hours totaling 15,867,678 MWh |
+| Dubai Property | 1–27 November 2026 | 9,710 reported sales totaling AED 29,606,763,232.11 across 2,988 aggregate records |
+
+MTA ridership entries are not unique passengers. Energy coverage starts at
+06:00 UTC on 1 January and contains 162 hours, rather than a complete 168-hour
+week. Aviation is a stored sample. Dubai property comes from an operator-supplied
+CSV whose provenance and license remain unverified; aggregate records are not
+individual transaction counts.
+
+### Default taxi view
+
+| January analysis measure | Value |
 |---|---:|
-| Original NYC TLC source rows | 2,964,624 |
-| Accepted trips with January pickup dates | 2,926,979 |
-| January source trip totals | $80.34 million USD |
+| Accepted trips | 2,926,979 |
+| Source trip totals | $80,339,725.08 USD |
 | Weighted average trip total | $27.45 USD |
-| Source-wide quality acceptance | 98.73% |
-| Local reporting integrity checks | 9 / 9 passed |
+| Reported distance | 10,714,036.37 miles |
+| Local rule acceptance for January pickup rows | 98.73% |
 
-Trip totals are amounts in the source records, **not net business revenue**.
-Passing local reporting checks does not approve a production release: the
-dashboard separately shows **0 / 16 approved production controls**.
+Trip totals are source amounts, not net business revenue. The complete original
+taxi file contains 2,964,624 rows: 2,926,996 accepted and 37,628 quarantined.
+Seventeen accepted trips fall outside January and are excluded from this view.
+The dashboard's date filters apply to pickup dates, so its quality denominator
+is the selected date window rather than the entire original file.
 
-### 1. Platform overview
+For other datasets, the quality percentage measures required numeric-field
+completeness in the imported snapshot. It does not certify provider accuracy,
+complete time coverage, licensing or production readiness.
 
-Three feeds have local records. The batch journey traces acquisition,
-validation, curation, aggregation and reporting, while unverified runtime
-components remain explicitly labelled.
+### Open, refresh and save
 
-![Power BI platform overview showing local feeds, batch processing stages, source acceptance and production evidence](docs/assets/powerbi/01-platform-overview.png)
+Open [DataNexus_Unified.pbip](dashboards/powerbi/DataNexus_Unified.pbip) in
+Power BI Desktop and follow the [local data setup instructions](dashboards/powerbi/README.md).
+To read changed local artifacts, rebuild the local aggregate and use **Home >
+Refresh**. The teal label on the dashboard is a reminder, not an in-report
+refresh action. Dataset selections filter the imported data immediately.
 
-### 2. Sources and telemetry
-
-The catalog distinguishes historical taxi data, six stored MTA observations,
-the two-event aviation sample and planned sources. The latest stored MTA
-response contains 112 entities; these are response entries, not unique vehicles
-or proof of a continuously running feed.
-
-![Power BI source catalog and stored telemetry observations with provider timestamps](docs/assets/powerbi/02-sources-telemetry.png)
-
-### 3. Pipeline assurance
-
-Nine reporting integrity checks pass, including source and derived-file checksums
-and row reconciliation. Stage outputs use different units, and production
-release evidence is assessed separately.
-
-![Power BI pipeline assurance showing nine passed integrity checks and the production control register](docs/assets/powerbi/03-pipeline-assurance.png)
-
-### 4. Taxi executive analysis
-
-January trip volume, source trip amounts, weighted trip value, distance,
-weekday patterns and weekday/weekend mix appear together in the executive view.
-
-![Power BI January 2024 taxi executive analysis showing 2.93 million trips and 80.34 million USD in source trip totals](docs/assets/powerbi/04-taxi-executive.png)
-
-### 5. Daily performance
-
-The selected month contains 31 pickup dates, an average of 94,419 accepted trips
-per day and a peak daily count of 109,088. Per-trip amount and distance averages
-are weighted by trip count.
-
-![Power BI daily performance showing daily averages, peak trips, trip value, distance and daily detail](docs/assets/powerbi/05-taxi-daily-performance.png)
-
-### 6. Data quality and reconciliation
-
-The original source reconciles to 2,926,996 accepted rows plus 37,628 quarantined
-rows. Seventeen accepted trips fall outside January and are excluded from the
-January analysis. Quality-reason counts overlap and must not be summed as
-distinct rejected rows.
-
-![Power BI data quality showing accepted and quarantined rows, quality reasons and reporting provenance](docs/assets/powerbi/06-taxi-quality.png)
-
-Open [the Power BI project and refresh instructions](dashboards/powerbi/README.md)
-for interactive filtering and local data setup. These README images are static;
-the dashboard save-to-GitHub watcher updates project definitions, not screenshot
-images. No raw datasets, imported model caches or credentials are included here.
+Save dashboard edits in the **PBIP project** for dashboard-only GitHub syncing
+on the configured authoring computer while it is running and online. Screenshot
+images are updated separately. Imported caches, PBIX snapshots, raw datasets
+and credentials are excluded from the GitHub dashboard package.
 <!-- powerbi-report-gallery:end -->
 
 ## First complete vertical slice
@@ -156,6 +145,8 @@ Python/FastAPI, TypeScript/Next.js, Kafka, Flink or Spark, Iceberg-compatible la
 | Vision, scope, requirements | Initial baseline |
 | Architecture & ADRs | Initial baseline |
 | API/event contracts | Draft schema |
+| Local historical reporting | Nine datasets available in the unified Power BI dashboard |
+| Power BI report | One interactive page with dataset, date and region controls |
 | Streaming data pipeline | Planned |
 | GenAI/agentic orchestration | Planned |
 | End-to-end security evidence | Not yet validated |
