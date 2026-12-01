@@ -22,6 +22,13 @@ const domains = [
   { name: "Energy Grid", Icon: Zap },
 ] as const;
 
+function signedInDestination(location: Location) {
+  if (!hostedDemo) return "/";
+  const requested = new URLSearchParams(location.search).get("returnTo");
+  // Only allow relative workspace links. The destination path is always fixed.
+  return requested?.startsWith("/workspaces?") ? requested : "/workspaces";
+}
+
 export default function SignIn() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -44,7 +51,7 @@ export default function SignIn() {
       });
 
       if (response.ok) {
-        window.location.assign(hostedDemo ? "/workspaces" : "/");
+        window.location.assign(signedInDestination(window.location));
         return;
       }
       if (response.status === 429) {

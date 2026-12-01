@@ -5,7 +5,11 @@ export function middleware(request: NextRequest) {
   const hasSession = Boolean(request.cookies.get("datanexus_session")?.value);
   const isWorkspace = pathname === "/workspaces" || pathname === "/workspaces/";
   if ((pathname === "/" || (hostedDemo && isWorkspace)) && !hasSession) {
-    return NextResponse.redirect(new URL("/sign-in", request.url));
+    const signInUrl = new URL("/sign-in", request.url);
+    if (hostedDemo && isWorkspace && request.nextUrl.search) {
+      signInUrl.searchParams.set("returnTo", "/workspaces" + request.nextUrl.search);
+    }
+    return NextResponse.redirect(signInUrl);
   }
   if (hostedDemo && pathname === "/" && searchParams.get("view") !== "aviation") {
     return NextResponse.redirect(new URL("/workspaces", request.url));
