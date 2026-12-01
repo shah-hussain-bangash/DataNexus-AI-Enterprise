@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import {
   Activity, ArrowRight, Building2, CloudSun, Droplets, Eye, EyeOff,
@@ -101,7 +102,13 @@ export default function SignIn() {
       </section>
 
       <section className="dn-entry-project" aria-label="Project overview">
-        <div className="dn-entry-art" aria-hidden="true" />
+        <div className="dn-entry-lockup">
+          <Image src="/images/datanexus-nexus-mark.webp" width={128} height={128} alt="" unoptimized />
+          <div className="dn-entry-wordmark">
+            <strong>DataNexus</strong>
+            <span>AI Enterprise</span>
+          </div>
+        </div>
         <section className="dn-entry-domains" aria-labelledby="entry-domains-title">
           <h2 id="entry-domains-title">Data domains</h2>
           <ul className="dn-entry-grid">
