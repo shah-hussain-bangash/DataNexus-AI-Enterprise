@@ -20,11 +20,12 @@
 
 .dn-entry::before {
   position: absolute;
-  inset: -24px;
+  inset: 0;
   z-index: -1;
-  filter: blur(12px);
   pointer-events: none;
-  background: linear-gradient(145deg, #051d37d9, #064560b5),
+  background:
+    linear-gradient(90deg, #051d37d9 0%, #051d37ad 35%, #051d373d 70%, #051d374d 100%),
+    linear-gradient(180deg, #051d373d 0%, transparent 40%, #051d3766 100%),
     url("/images/datanexus-portfolio-hero.webp") center / cover no-repeat;
   content: "";
 }
@@ -54,7 +55,9 @@
   color: var(--entry-accent);
 }
 
+.dn-entry-brand-mark img { display: block; width: 40px; height: 40px; }
 .dn-entry-intro { grid-column: 1; }
+.dn-entry-brand, .dn-entry-intro { text-shadow: 0 2px 12px #04172bdb; }
 .dn-entry-intro h1 {
   margin: 0;
   font: 800 clamp(36px, 4.8vw, 74px) / .98 Manrope, Inter, "Segoe UI", sans-serif;
@@ -240,6 +243,11 @@
     grid-template-rows: auto;
     gap: 21px;
     padding: 24px clamp(16px, 5vw, 40px) 34px;
+  }
+  .dn-entry::before {
+    background:
+      linear-gradient(180deg, #051d37d9 0%, #051d3780 44%, #051d3738 100%),
+      url("/images/datanexus-portfolio-hero.webp") 44% center / cover no-repeat;
   }
   .dn-entry-intro h1 { font-size: clamp(37px, 8.8vw, 64px); }
   .dn-entry-intro p { margin-top: 11px; }

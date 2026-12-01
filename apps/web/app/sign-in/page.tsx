@@ -4,10 +4,11 @@ import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import {
   Activity, ArrowRight, Building2, CloudSun, Droplets, Eye, EyeOff,
-  Layers3, LockKeyhole, Plane, TrainFront, Waves, Zap,
+  LockKeyhole, Plane, TrainFront, Waves, Zap,
 } from "lucide-react";
 
 const hostedDemo = process.env.NEXT_PUBLIC_DATANEXUS_HOSTED_DEMO === "true";
+const logoSource = "/images/datanexus-nexus-mark.webp";
 const demoCredentials = { username: "demo", password: "DataNexus-Preview-2026" };
 
 const domains = [
@@ -90,7 +91,9 @@ export default function SignIn() {
   return (
     <main className="dn-entry">
       <header className="dn-entry-brand">
-        <span className="dn-entry-brand-mark" aria-hidden="true"><Layers3 size={23} strokeWidth={1.8} /></span>
+        <span className="dn-entry-brand-mark" aria-hidden="true">
+          <Image src={logoSource} width={42} height={42} alt="" unoptimized />
+        </span>
         <span>DataNexus <strong>AI Enterprise</strong></span>
       </header>
 
@@ -103,7 +106,7 @@ export default function SignIn() {
 
       <section className="dn-entry-project" aria-label="Project overview">
         <div className="dn-entry-lockup">
-          <Image src="/images/datanexus-nexus-mark.webp" width={128} height={128} alt="" unoptimized />
+          <Image src={logoSource} width={128} height={128} alt="" unoptimized />
           <div className="dn-entry-wordmark">
             <strong>DataNexus</strong>
             <span>AI Enterprise</span>
