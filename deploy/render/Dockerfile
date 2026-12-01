@@ -3,7 +3,7 @@ WORKDIR /build
 COPY apps/web/package.json .
 RUN npm install --no-audit --no-fund
 COPY apps/web/ .
-ENV NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_DATANEXUS_HOSTED_DEMO=true
 RUN mkdir -p public && npm run build
 
 FROM python:3.12-slim-bookworm
