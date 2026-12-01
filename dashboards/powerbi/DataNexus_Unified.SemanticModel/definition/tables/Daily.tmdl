@@ -82,23 +82,23 @@ table Daily
 		summarizeBy: sum
 		formatString: #,0.00
 
-	measure 'Activity Total' = SUM(Daily[Activity])
+	measure 'Activity Total' = IF(HASONEVALUE(Datasets[ID]), SUM(Daily[Activity]), BLANK())
 		formatString: #,0
 		displayFolder: Dashboard
 
-	measure 'Value' = IF(SELECTEDVALUE(Datasets[ValueMode]) = "mean", DIVIDE(SUM(Daily[ValueTotal]), SUM(Daily[ValueWeight])), SUM(Daily[ValueTotal]))
+	measure 'Value' = IF(HASONEVALUE(Datasets[ID]), IF(SELECTEDVALUE(Datasets[ValueMode]) = "mean", DIVIDE(SUM(Daily[ValueTotal]), SUM(Daily[ValueWeight])), SUM(Daily[ValueTotal])), BLANK())
 		formatString: #,0.00
 		displayFolder: Dashboard
 
-	measure 'Average' = IF(SELECTEDVALUE(Datasets[AverageMode]) = "max", MAX(Daily[Peak]), DIVIDE(SUM(Daily[AverageTotal]), SUM(Daily[AverageWeight])))
+	measure 'Average' = IF(HASONEVALUE(Datasets[ID]), IF(SELECTEDVALUE(Datasets[AverageMode]) = "max", MAX(Daily[Peak]), DIVIDE(SUM(Daily[AverageTotal]), SUM(Daily[AverageWeight]))), BLANK())
 		formatString: #,0.00
 		displayFolder: Dashboard
 
-	measure 'Secondary Value' = SWITCH(SELECTEDVALUE(Datasets[SecondaryMode]), "days", DISTINCTCOUNT(Daily[Date]), "max", MAX(Daily[Peak]), SUM(Daily[Secondary]))
+	measure 'Secondary Value' = IF(HASONEVALUE(Datasets[ID]), SWITCH(SELECTEDVALUE(Datasets[SecondaryMode]), "days", DISTINCTCOUNT(Daily[Date]), "max", MAX(Daily[Peak]), SUM(Daily[Secondary])), BLANK())
 		formatString: #,0.00
 		displayFolder: Dashboard
 
-	measure 'Quality' = DIVIDE(SUM(Daily[Good]), SUM(Daily[Good])+SUM(Daily[Bad]))
+	measure 'Quality' = IF(HASONEVALUE(Datasets[ID]), DIVIDE(SUM(Daily[Good]), SUM(Daily[Good])+SUM(Daily[Bad])), BLANK())
 		formatString: 0.00%
 		displayFolder: Dashboard
 
@@ -190,7 +190,7 @@ table Daily
 		formatString: @
 		displayFolder: Dashboard
 
-	measure 'Donut Count' = SWITCH(SELECTEDVALUE(QualityLegend[Status]), "Usable", SUM(Daily[Good]), "Flagged", SUM(Daily[Bad]))
+	measure 'Donut Count' = IF(HASONEVALUE(Datasets[ID]), SWITCH(SELECTEDVALUE(QualityLegend[Status]), "Usable", SUM(Daily[Good]), "Flagged", SUM(Daily[Bad])), BLANK())
 		formatString: #,0
 		displayFolder: Dashboard
 

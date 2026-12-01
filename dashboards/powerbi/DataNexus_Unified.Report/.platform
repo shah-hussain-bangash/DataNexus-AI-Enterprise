@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "DataNexus_Unified"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8ffa9eea-c5fd-48af-9a6f-5d1235c8a521"
+  }
+}
