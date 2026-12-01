@@ -48,6 +48,11 @@ class LocalReportingTests(unittest.TestCase):
    (root/"rejected_row_reasons.jsonl").write_text("","utf-8")
    (root/"transform_manifest.json").write_text(json.dumps({"stage":"local_unapproved_silver_gold","source":"nyc_tlc_yellow_taxi","period":"2024-01","validated_source_rows":3,"silver_rows":3,"quarantined_rows":0,"gold_days":2,"source_sha256":"a"*64}))
    snapshot=publisher.build_snapshot(root)
+   self.assertEqual(snapshot['daily'][0]['distance_sum'],3.0)
+   for filename in ('backend-evidence.tsx','historical-gold-explorer.tsx'):
+    client=(ROOT/'apps/web/app/workspaces'/filename).read_text(encoding='utf-8')
+    self.assertIn('distance_sum',client)
+    self.assertNotIn('trip_distance_sum',client)
    self.assertEqual(snapshot["outside_month_trip_count"],1)
    self.assertEqual(snapshot["in_month_trip_count"],2)
    self.assertEqual(api.read_preview(Path(d))["silver_rows"],3)

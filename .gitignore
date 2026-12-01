@@ -6,7 +6,9 @@ portal.env
 __pycache__/
 .pytest_cache/
 node_modules/
+.test-dependencies/
 .next/
+*.tsbuildinfo
 dist/
 build/
 .terraform/

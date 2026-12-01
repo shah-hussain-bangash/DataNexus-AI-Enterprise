@@ -39,7 +39,7 @@ class UsgsConnectorTests(unittest.TestCase):
   x=sample();x["metadata"]["count"]="1"
   with self.assertRaisesRegex(ValueError,"count mismatch"):u.normalize(x,"2024-01-01","2024-02-01")
  def test_powerbi_contract(self):
-  x=(ROOT/"dashboards/powerbi/Update_DataNexus_Overview.py").read_text()
-  self.assertIn("seismic_events",x)
-  y=(ROOT/"dashboards/powerbi/DataNexus_EndToEnd.SemanticModel/definition/model.tmdl").read_text()
-  self.assertIn("ref table SeismicEvents",y)
+  x=(ROOT/"dashboards/powerbi/Update_DataNexus_Unified.py").read_text()
+  self.assertIn("load('usgs_seismic')",x)
+  y=(ROOT/"dashboards/powerbi/DataNexus_Unified.SemanticModel/definition/model.tmdl").read_text()
+  self.assertIn("ref table Daily",y)

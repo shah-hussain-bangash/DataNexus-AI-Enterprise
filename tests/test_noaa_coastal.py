@@ -46,7 +46,7 @@ class CoastalTests(unittest.TestCase):
    snapshot.write_text(json.dumps(rows))
    with self.assertRaises(ValueError):coastal.load(folder)
  def test_powerbi_connection_contract(self):
-  overview=(ROOT/"dashboards/powerbi/Update_DataNexus_Overview.py").read_text()
-  model=(ROOT/"dashboards/powerbi/DataNexus_EndToEnd.SemanticModel/definition/model.tmdl").read_text()
-  self.assertIn("'coastal_hourly':coastal_rows",overview)
-  self.assertIn("ref table CoastalHourly",model)
+  overview=(ROOT/"dashboards/powerbi/Update_DataNexus_Unified.py").read_text()
+  model=(ROOT/"dashboards/powerbi/DataNexus_Unified.SemanticModel/definition/model.tmdl").read_text()
+  self.assertIn("load('noaa_coastal')",overview)
+  self.assertIn("ref table Daily",model)

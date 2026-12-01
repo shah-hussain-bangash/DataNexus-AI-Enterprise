@@ -39,7 +39,7 @@ class NOAAWeatherTests(unittest.TestCase):
    snapshot.write_text("[]")
    with self.assertRaises(ValueError):noaa.load(path)
  def test_powerbi_weather_contract(self):
-  overview=(ROOT/"dashboards/powerbi/Update_DataNexus_Overview.py").read_text()
-  model=(ROOT/"dashboards/powerbi/DataNexus_EndToEnd.SemanticModel/definition/model.tmdl").read_text()
-  self.assertIn("'weather_daily':weather",overview)
-  self.assertIn("ref table WeatherDaily",model)
+  overview=(ROOT/"dashboards/powerbi/Update_DataNexus_Unified.py").read_text()
+  model=(ROOT/"dashboards/powerbi/DataNexus_Unified.SemanticModel/definition/model.tmdl").read_text()
+  self.assertIn("load('noaa_weather')",overview)
+  self.assertIn("ref table Daily",model)

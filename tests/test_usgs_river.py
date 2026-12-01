@@ -43,7 +43,7 @@ class RiverTests(unittest.TestCase):
    snap.write_text("[]")
    with self.assertRaises(ValueError):river.load(folder)
  def test_powerbi_contract(self):
-  exporter=(ROOT/"dashboards/powerbi/Update_DataNexus_Overview.py").read_text()
-  model=(ROOT/"dashboards/powerbi/DataNexus_EndToEnd.SemanticModel/definition/model.tmdl").read_text()
-  self.assertIn("'river_daily':river_rows",exporter)
-  self.assertIn("ref table RiverDaily",model)
+  exporter=(ROOT/"dashboards/powerbi/Update_DataNexus_Unified.py").read_text()
+  model=(ROOT/"dashboards/powerbi/DataNexus_Unified.SemanticModel/definition/model.tmdl").read_text()
+  self.assertIn("load('usgs_river')",exporter)
+  self.assertIn("ref table Daily",model)
