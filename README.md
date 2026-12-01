@@ -4,6 +4,12 @@
 
 > **Project status:** Local historical reporting and the one-page Power BI dashboard are implemented. Production deployment, continuous streaming, benchmarks and enterprise release validation are **not yet complete**. This repository distinguishes targets from verified outcomes.
 
+## Hosted demo
+
+[Open DataNexus AI Enterprise](https://datanexus-demo.onrender.com/workspaces) · [Sign in](https://datanexus-demo.onrender.com/sign-in) · [All 72 capabilities](https://datanexus-demo.onrender.com/workspaces?view=capabilities)
+
+The hosted demo runs on Render Free and uses synthetic data. Sign in with your demo credentials to access the workspace.
+
 ## Mission
 Build a secure, reproducible, cloud-native platform for real-time and batch data processing, governed AI investigation, multilingual analytics, and evidence-backed human decisions.
 
