@@ -75,9 +75,11 @@ export default function SignIn() {
       </header>
 
       <section className="dn-entry-intro" aria-labelledby="entry-title">
-        <h1 id="entry-title">Eight data domains.<br /><span>One workspace.</span></h1>
-        <p>Explore historical data, Power BI reporting, AI capabilities and governance in DataNexus AI Enterprise.</p>
+        <h1 id="entry-title">Big data. Generative AI.<br /><span>Agentic AI.</span></h1>
+        <p>Explore eight data domains, Power BI reporting, and AI workflows in one governed workspace.</p>
       </section>
+
+      <div className="dn-entry-art" aria-hidden="true" />
 
       <section className="dn-entry-domains" aria-labelledby="entry-domains-title">
         <h2 id="entry-domains-title">Data domains</h2>
