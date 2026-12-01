@@ -47,6 +47,13 @@ denial, asynchronous nested routes, token forwarding, bounded event queries,
 upstream rejection and cookie clearing, unavailable-service responses, the
 landing redirect and foreign-origin sign-in denial. They use no live credentials.
 
+The first Linux CI run exposed an existing file-order-dependent USGS tamper
+test: its glob could select the manifest instead of the snapshot. The test
+now selects the snapshot named by the manifest. The loader also explicitly
+rejects non-object manifests and non-list snapshots, with negative tests for
+both cases. This retains integrity checks while making invalid JSON shapes
+fail with a controlled validation error on Windows and Linux.
+
 ### Outstanding foundation work
 
 Enterprise identity, environment isolation, supply-chain hardening and security
@@ -75,7 +82,7 @@ until its real acceptance conditions are satisfied.
 
 ## Reproduce the checks
 
-Local validation for the upgraded increment: **240 Python tests and eight Node
+Local validation for the upgraded increment: **242 Python tests and eight Node
 route tests passed**, including the optional Parquet tests with PyArrow 22.0.0.
 TypeScript typecheck and the optimized Next.js 16 portal build passed. The npm
 audit passed with zero findings. The initial increment also passed Python
