@@ -103,6 +103,15 @@ export default function SignIn() {
       </section>
 
       <section className="dn-entry-project" aria-label="Project overview">
+        <Image
+          className="dn-entry-project-illustration"
+          src="/images/datanexus-signin-flow.webp"
+          width={1500}
+          height={500}
+          alt="Data from transportation, cities, and power grids flows through a lakehouse to a network of AI agents."
+          priority
+          unoptimized
+        />
         <dl className="dn-entry-facts">
           <div><dt>Data domains</dt><dd>8</dd></div>
           <div><dt>Capability designs</dt><dd>72</dd></div>

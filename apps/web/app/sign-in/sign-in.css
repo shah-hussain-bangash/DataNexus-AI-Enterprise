@@ -10,24 +10,14 @@
   grid-template-rows: auto auto 1fr;
   align-content: center;
   align-items: start;
-  gap: clamp(22px, 4vh, 46px) clamp(37px, 6.6vw, 118px);
+  gap: clamp(17px, 3vh, 32px) clamp(37px, 6.6vw, 118px);
   min-height: 100svh;
-  padding: clamp(24px, 4.5vh, 59px) max(clamp(24px, 5vw, 96px), calc((100vw - 1440px) / 2));
-  background: linear-gradient(145deg, #051d37, #064560);
+  padding: clamp(22px, 3.65vh, 53px) max(clamp(24px, 5vw, 96px), calc((100vw - 1440px) / 2));
+  background:
+    radial-gradient(ellipse at 28% 20%, #123d59 0%, transparent 57%),
+    linear-gradient(145deg, #051d37, #082d47);
   color: var(--entry-text);
   font-family: Inter, "Segoe UI", sans-serif;
-}
-
-.dn-entry::before {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, #051d37d9 0%, #051d37ad 35%, #051d373d 70%, #051d374d 100%),
-    linear-gradient(180deg, #051d373d 0%, transparent 40%, #051d3766 100%),
-    url("/images/datanexus-portfolio-hero.webp") center / cover no-repeat;
-  content: "";
 }
 
 .dn-entry-brand {
@@ -60,7 +50,7 @@
   max-width: 12ch;
   margin: 0;
   color: #f7fbff;
-  font: 800 clamp(43px, 5.5vw, 86px) / .98 Manrope, Inter, "Segoe UI", sans-serif;
+  font: 800 clamp(42px, 5.1vw, 82px) / .98 Manrope, Inter, "Segoe UI", sans-serif;
   letter-spacing: -.073em;
   text-shadow: 0 3px 20px #031628cc;
 }
@@ -82,6 +72,14 @@
   border-radius: 18px;
   background: #061f36ec;
   box-shadow: 0 14px 42px #020f2159;
+}
+.dn-entry-project-illustration {
+  display: block;
+  width: 100%;
+  height: clamp(140px, 23vh, 206px);
+  object-fit: cover;
+  object-position: 50% 28%;
+  border-bottom: 1px solid #79a9c550;
 }
 .dn-entry-facts {
   display: grid;
@@ -241,11 +239,7 @@
     gap: 21px;
     padding: 24px clamp(16px, 5vw, 40px) 34px;
   }
-  .dn-entry::before {
-    background:
-      linear-gradient(180deg, #051d37d9 0%, #051d3780 44%, #051d3738 100%),
-      url("/images/datanexus-portfolio-hero.webp") 44% center / cover no-repeat;
-  }
+  .dn-entry-project-illustration { height: auto; aspect-ratio: 3; }
   .dn-entry-intro h1 { max-width: 12ch; font-size: clamp(35px, 9vw, 65px); }
   .dn-entry-intro p { margin-top: 11px; }
   .dn-entry-access { grid-area: 3 / 1; justify-self: start; width: min(100%, 560px); }
