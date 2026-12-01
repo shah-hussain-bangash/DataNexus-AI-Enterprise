@@ -1,43 +1,45 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
-  Activity, ArrowRight, BarChart3, Building2, CloudSun, Droplets, Eye,
-  EyeOff, Layers3, LockKeyhole, Plane, TrainFront, Waves, Zap,
+  Activity, ArrowRight, Building2, CloudSun, Droplets, Eye, EyeOff,
+  Layers3, LockKeyhole, Plane, TrainFront, Waves, Zap,
 } from "lucide-react";
 
 const hostedDemo = process.env.NEXT_PUBLIC_DATANEXUS_HOSTED_DEMO === "true";
 const demoCredentials = { username: "demo", password: "DataNexus-Preview-2026" };
 
 const domains = [
-  { name: "Aviation", detail: "Aircraft telemetry", Icon: Plane, color: "sky" },
-  { name: "Urban Mobility", detail: "NYC taxi and transit", Icon: TrainFront, color: "violet" },
-  { name: "Weather & Climate", detail: "Station observations", Icon: CloudSun, color: "amber" },
-  { name: "Seismic Activity", detail: "Earthquake records", Icon: Activity, color: "rose" },
-  { name: "Coastal Water Levels", detail: "Tides and gauges", Icon: Waves, color: "sky" },
-  { name: "River & Watershed", detail: "Streamflow and discharge", Icon: Droplets, color: "mint" },
-  { name: "Dubai Property", detail: "Real estate transactions", Icon: Building2, color: "violet" },
-  { name: "Energy Grid", detail: "Electricity demand", Icon: Zap, color: "amber" },
+  { name: "Aviation", Icon: Plane },
+  { name: "Urban Mobility", Icon: TrainFront },
+  { name: "Weather & Climate", Icon: CloudSun },
+  { name: "Seismic Activity", Icon: Activity },
+  { name: "Coastal Water Levels", Icon: Waves },
+  { name: "River & Watershed", Icon: Droplets },
+  { name: "Dubai Property", Icon: Building2 },
+  { name: "Energy Grid", Icon: Zap },
 ] as const;
 
 export default function SignIn() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
-  const [working, setWorking] = useState(false);
+  const [pending, setPending] = useState<"demo" | "account" | null>(null);
   const [error, setError] = useState("");
-  const [demoFilled, setDemoFilled] = useState(false);
+  const accountRef = useRef<HTMLDetailsElement>(null);
+  const usernameRef = useRef<HTMLInputElement>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function signIn(mode: "demo" | "account") {
+    if (pending) return;
+    const credentials = mode === "demo" ? demoCredentials : { username, password };
     setError("");
-    setWorking(true);
+    setPending(mode);
 
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(credentials),
         credentials: "same-origin",
       });
 
@@ -45,104 +47,111 @@ export default function SignIn() {
         window.location.assign(hostedDemo ? "/workspaces" : "/");
         return;
       }
-      if (response.status === 401) {
-        setError("Incorrect username or password.");
-      } else if (response.status === 429) {
+      if (response.status === 429) {
         setError("Too many attempts. Wait a moment and try again.");
+      } else if (response.status === 401 && mode === "account") {
+        setError("Incorrect username or password.");
       } else {
         setError("Sign-in is temporarily unavailable. Try again shortly.");
       }
     } catch {
       setError("Unable to reach the sign-in service. Check your connection and try again.");
     } finally {
-      setWorking(false);
+      setPending(null);
     }
   }
 
-  function fillDemoCredentials() {
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void signIn("account");
+  }
+
+  function useDemoCredentials() {
+    if (accountRef.current) accountRef.current.open = true;
     setUsername(demoCredentials.username);
     setPassword(demoCredentials.password);
     setVisible(false);
     setError("");
-    setDemoFilled(true);
+    usernameRef.current?.focus();
   }
+
+  const form = (
+    <form className="dn-entry-form" onSubmit={submit} aria-busy={pending === "account"}>
+      <label htmlFor="entry-username">Username</label>
+      <input id="entry-username" name="username" ref={usernameRef} value={username}
+        autoComplete="username" autoCapitalize="none" spellCheck={false}
+        placeholder="Enter your username" required onChange={event => setUsername(event.target.value)} />
+      <label htmlFor="entry-password">Password</label>
+      <div className="dn-entry-password">
+        <input id="entry-password" name="password" type={visible ? "text" : "password"}
+          value={password} autoComplete="current-password" placeholder="Enter your password"
+          required onChange={event => setPassword(event.target.value)} />
+        <button type="button" aria-label={visible ? "Hide password" : "Show password"}
+          onClick={() => setVisible(!visible)}>
+          {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+        </button>
+      </div>
+      <button className="dn-entry-submit" type="submit" disabled={Boolean(pending)}>
+        {pending === "account" ? "Signing in…" : "Sign in"} <ArrowRight size={18} aria-hidden="true" />
+      </button>
+    </form>
+  );
 
   return (
     <main className="dn-entry">
       <header className="dn-entry-brand">
-        <span className="dn-entry-brand-mark" aria-hidden="true"><Layers3 size={24} /></span>
-        <span>DataNexus <strong>AI</strong><small>ENTERPRISE</small></span>
+        <span className="dn-entry-brand-mark" aria-hidden="true"><Layers3 size={23} strokeWidth={1.8} /></span>
+        <span>DataNexus <strong>AI Enterprise</strong></span>
       </header>
 
       <section className="dn-entry-intro" aria-labelledby="entry-title">
-        <h1 id="entry-title">Big data. Generative AI.<br /><span>Agentic AI.</span></h1>
-        <p>Explore eight data domains, Power BI reporting, and AI workflows in one governed workspace.</p>
+        <h1 id="entry-title">
+          <span>Big data.</span> <span>Generative AI.</span> <span>Agentic AI.</span>
+        </h1>
+        <p>Explore how eight data domains come together in a workspace for historical analytics, Power BI, and governed AI workflows.</p>
       </section>
 
-      <div className="dn-entry-art" aria-hidden="true" />
-
-      <section className="dn-entry-domains" aria-labelledby="entry-domains-title">
-        <h2 id="entry-domains-title">Data domains</h2>
-        <ul className="dn-entry-grid">
-          {domains.map(({ name, detail, Icon, color }) => (
-            <li key={name}>
-              <span className={`dn-entry-icon dn-entry-icon-${color}`} aria-hidden="true"><Icon size={19} strokeWidth={1.75} /></span>
-              <div><strong>{name}</strong><span>{detail}</span></div>
-            </li>
-          ))}
-        </ul>
+      <section className="dn-entry-project" aria-label="Project overview">
+        <div className="dn-entry-art" aria-hidden="true" />
+        <section className="dn-entry-domains" aria-labelledby="entry-domains-title">
+          <h2 id="entry-domains-title">Data domains</h2>
+          <ul className="dn-entry-grid">
+            {domains.map(({ name, Icon }) => (
+              <li key={name}><Icon size={16} strokeWidth={1.7} aria-hidden="true" /><span>{name}</span></li>
+            ))}
+          </ul>
+        </section>
       </section>
 
       <section className="dn-entry-access" aria-labelledby="entry-signin-title">
-        <div className="dn-entry-access-inner">
-          <div className="dn-entry-access-top">
-            <span className="dn-entry-lock" aria-hidden="true"><LockKeyhole size={22} /></span>
-            <span className="dn-entry-environment">{hostedDemo ? "Hosted demo" : "Local workspace"}</span>
-          </div>
-          <h2 id="entry-signin-title">Sign in to DataNexus</h2>
-          <p>Access your enterprise workspace.</p>
+        <div className="dn-entry-access-header">
+          <span className="dn-entry-lock" aria-hidden="true"><LockKeyhole size={20} strokeWidth={1.8} /></span>
+          <h2 id="entry-signin-title">{hostedDemo ? "Explore DataNexus" : "Sign in to DataNexus"}</h2>
+          <p>{hostedDemo ? "Start with the portfolio demo or sign in with your own account." : "Access your enterprise workspace."}</p>
+        </div>
 
-          <form className="dn-entry-form" onSubmit={submit} aria-busy={working}>
-            <label htmlFor="entry-username">Username</label>
-            <input id="entry-username" name="username" value={username} autoComplete="username"
-              autoCapitalize="none" spellCheck={false} placeholder="Enter your username" required
-              onChange={event => { setUsername(event.target.value); setDemoFilled(false); }} />
-            <label htmlFor="entry-password">Password</label>
-            <div className="dn-entry-password">
-              <input id="entry-password" name="password" type={visible ? "text" : "password"}
-                value={password} autoComplete="current-password" placeholder="Enter your password" required
-                onChange={event => { setPassword(event.target.value); setDemoFilled(false); }} />
-              <button type="button" aria-label={visible ? "Hide password" : "Show password"}
-                onClick={() => setVisible(!visible)}>
-                {visible ? <EyeOff size={19} /> : <Eye size={19} />}
-              </button>
-            </div>
-            {error && <p className="dn-entry-error" role="alert">{error}</p>}
-            <button className="dn-entry-submit" type="submit" disabled={working}>
-              {working ? "Signing in…" : "Sign in"} <ArrowRight size={19} aria-hidden="true" />
+        {hostedDemo ? (
+          <>
+            <button className="dn-entry-launch" type="button" disabled={Boolean(pending)}
+              onClick={() => void signIn("demo")}>
+              {pending === "demo" ? "Opening demo…" : "Launch live demo"} <ArrowRight size={19} aria-hidden="true" />
             </button>
-          </form>
-
-          {hostedDemo ? (
-            <aside className="dn-entry-demo" aria-labelledby="entry-demo-title">
-              <div className="dn-entry-demo-heading">
-                <BarChart3 size={18} aria-hidden="true" />
-                <h3 id="entry-demo-title">Explore the demo</h3>
-              </div>
-              <p>Read-only access with synthetic data.</p>
-              <dl>
-                <div><dt>Username</dt><dd><code>{demoCredentials.username}</code></dd></div>
-                <div><dt>Password</dt><dd><code>{demoCredentials.password}</code></dd></div>
-              </dl>
-              <button className="dn-entry-demo-button" type="button" onClick={fillDemoCredentials} disabled={working}>
+            <p className="dn-entry-demo-scope">Read-only workspace · Synthetic data</p>
+            <details className="dn-entry-account" ref={accountRef}>
+              <summary>Sign in with an account</summary>
+              {form}
+              <button className="dn-entry-fill" type="button" onClick={useDemoCredentials} disabled={Boolean(pending)}>
                 Use demo credentials
               </button>
-              <span className="dn-entry-sr-only" role="status">{demoFilled ? "Demo credentials filled. Select Sign in to continue." : ""}</span>
-            </aside>
-          ) : (
+            </details>
+          </>
+        ) : (
+          <>
+            {form}
             <p className="dn-entry-local-help">To configure local access, run <code>python scripts/create_portal_env.py</code> from the project directory.</p>
-          )}
-        </div>
+          </>
+        )}
+        {error && <p className="dn-entry-error" role="alert">{error}</p>}
       </section>
     </main>
   );
