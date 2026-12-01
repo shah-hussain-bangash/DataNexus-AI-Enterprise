@@ -1,9 +1,24 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Layers3, ShieldCheck, Activity, Plane, Database, CheckCircle2, Radar, Workflow, Sparkles } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import {
+  Activity, ArrowRight, BarChart3, Building2, CloudSun, Droplets, Eye,
+  EyeOff, Layers3, LockKeyhole, Plane, TrainFront, Waves, Zap,
+} from "lucide-react";
 
 const hostedDemo = process.env.NEXT_PUBLIC_DATANEXUS_HOSTED_DEMO === "true";
+const demoCredentials = { username: "demo", password: "DataNexus-Preview-2026" };
+
+const domains = [
+  { name: "Aviation", detail: "Aircraft telemetry", Icon: Plane, color: "sky" },
+  { name: "Urban Mobility", detail: "NYC taxi and transit", Icon: TrainFront, color: "violet" },
+  { name: "Weather & Climate", detail: "Station observations", Icon: CloudSun, color: "amber" },
+  { name: "Seismic Activity", detail: "Earthquake records", Icon: Activity, color: "rose" },
+  { name: "Coastal Water Levels", detail: "Tides and gauges", Icon: Waves, color: "sky" },
+  { name: "River & Watershed", detail: "Streamflow and discharge", Icon: Droplets, color: "mint" },
+  { name: "Dubai Property", detail: "Real estate transactions", Icon: Building2, color: "violet" },
+  { name: "Energy Grid", detail: "Electricity demand", Icon: Zap, color: "amber" },
+] as const;
 
 export default function SignIn() {
   const [username, setUsername] = useState("");
@@ -11,46 +26,122 @@ export default function SignIn() {
   const [visible, setVisible] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
-  async function submit(e: FormEvent) {
-    e.preventDefault(); setError(""); setWorking(true);
+  const [demoFilled, setDemoFilled] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setWorking(true);
+
     try {
       const response = await fetch("/api/auth/login", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }), credentials: "same-origin",
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+        credentials: "same-origin",
       });
-      if (!response.ok) { setError(response.status === 401 ? "Incorrect username or password." : "Authentication service is temporarily unavailable."); return; }
-      window.location.assign(hostedDemo ? "/workspaces" : "/");
-    } catch { setError("Unable to reach the authentication service."); }
-    finally { setWorking(false); }
+
+      if (response.ok) {
+        window.location.assign(hostedDemo ? "/workspaces" : "/");
+        return;
+      }
+      if (response.status === 401) {
+        setError("Incorrect username or password.");
+      } else if (response.status === 429) {
+        setError("Too many attempts. Wait a moment and try again.");
+      } else {
+        setError("Sign-in is temporarily unavailable. Try again shortly.");
+      }
+    } catch {
+      setError("Unable to reach the sign-in service. Check your connection and try again.");
+    } finally {
+      setWorking(false);
+    }
   }
-  return <div className="signin-shell">
-    <section className="signin-art" aria-label="DataNexus aviation intelligence platform overview">
-      <div className="signin-photo-backdrop" aria-hidden="true"/>
-      <div className="signin-brand"><span className="signin-mark"><Plane size={24}/></span><div>Data<span>Nexus</span><sup>AI</sup><small>AVIATION INTELLIGENCE PLATFORM</small></div></div>
-      <div className="signin-art-body"><div className="signin-label"><span className="signin-pulse"/> AVIATION INTELLIGENCE PLATFORM</div><h1>Every signal.<br/><em>One intelligent<br/>command center.</em></h1><p>An aviation intelligence workspace connecting flight operations, high-quality data and responsible enterprise AI.</p>
-        <div className="signin-infra"><span><Activity size={17}/> EVENT STREAMS</span><span><Database size={17}/> DATA LAKEHOUSE</span><span><Plane size={17}/> AVIATION OPS</span></div>
-        <div className="signin-photo-gallery" aria-label="Aviation project imagery">
-          <div className="signin-photo-tile signin-photo-aircraft"><span className="signin-photo-kicker">01 / FLEET INTELLIGENCE</span><strong>Aircraft operations</strong><span>Monitoring-ready aviation data foundation</span></div>
-          <div className="signin-photo-tile signin-photo-airport"><span className="signin-photo-kicker">02 / AIRPORT OPERATIONS</span><strong>Dubai aviation network</strong><span>Airports · data pipelines · decision support</span></div>
-        </div><div className="signin-console"><div className="signin-console-header"><span><span className="signin-console-pulse"/> AVIATION DATA NETWORK</span><span>{hostedDemo ? "HOSTED SYNTHETIC DEMO" : "ENGINEERING PREVIEW / LOCAL"}</span></div><div className="signin-console-body"><div className="signin-console-path"><span className="signin-console-node"><Radar size={20}/> INGEST</span><span className="signin-console-wire"/><span className="signin-console-node"><Workflow size={20}/> TRANSFORM</span><span className="signin-console-wire"/><span className="signin-console-node"><Database size={20}/> ANALYZE</span></div><div className="signin-console-caption"><Sparkles size={15}/> Streaming → Lakehouse → Operational insights</div></div></div>
-      </div>
-      <div className="signin-art-footer"><span><ShieldCheck size={16}/> {hostedDemo ? "Protected demo workspace" : "Protected local workspace"}</span><span>DATANEXUS / AVIATION INTELLIGENCE</span></div>
-      <div className="signin-image-credit">Illustrative airport photography: <a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:A2613-Dubai_Airport-Emirates2.jpg">A2613 (CC BY-SA 4.0)</a> · <a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:Dubai_Airport_overview.jpg">Umair Shaikh (CC BY-SA 2.0)</a> · No airline affiliation</div>
-      <div className="signin-orbit one"/><div className="signin-orbit two"/><div className="signin-orbit three"/>
-    </section>
-    <main className="signin-form-side" id="main-content">
-      <div className="signin-top"><span className="signin-local"><span/> {hostedDemo ? "HOSTED DEMO" : "LOCAL DEVELOPMENT"}</span><span>{hostedDemo ? "Synthetic data" : "Phase 3A.2"}</span></div>
-      <div className="signin-card"><div className="signin-secure"><LockKeyhole size={23}/></div><div className="signin-heading-label">{hostedDemo ? "WELCOME BACK" : "WELCOME BACK · LOCAL DEVELOPMENT"}</div><h2>Sign in to DataNexus</h2><p>{hostedDemo ? "Access the DataNexus AI Enterprise workspace." : "Access your aviation intelligence command center."}</p>
-      <form onSubmit={submit}>
-        <label htmlFor="user-name">Username</label>
-        <input id="user-name" name="username" autoComplete="username" placeholder="Your administrator username" required value={username} onChange={e => setUsername(e.target.value)}/>
-        <div className="signin-password-heading"><label htmlFor="user-password">Password</label><span>Private workspace</span></div>
-        <div className="signin-password"><input id="user-password" type={visible ? "text" : "password"} autoComplete="current-password" placeholder="Enter your password" required value={password} onChange={e => setPassword(e.target.value)}/><button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div>
-        {error && <p className="signin-error" role="alert">{error}</p>}
-        <button className="signin-submit" disabled={working} type="submit">{working ? "Signing in…" : "Enter the workspace"}<ArrowRight size={17}/></button>
-      </form>
-      <div className="signin-notice"><CheckCircle2 size={17}/><span>{hostedDemo ? "Demo access uses a username and password. Workspace data is synthetic." : "Protected local session with PostgreSQL authentication auditing when enabled. Enterprise SSO, MFA and RBAC are not yet implemented."}</span></div></div>
-      <div className="signin-help">{hostedDemo ? <>Demo username <code>demo</code><br/>Demo password <code>DataNexus-Preview-2026</code></> : <>Need to configure access? Run <code>python scripts/create_portal_env.py</code> from the repository.</>}</div>
+
+  function fillDemoCredentials() {
+    setUsername(demoCredentials.username);
+    setPassword(demoCredentials.password);
+    setVisible(false);
+    setError("");
+    setDemoFilled(true);
+  }
+
+  return (
+    <main className="dn-entry">
+      <header className="dn-entry-brand">
+        <span className="dn-entry-brand-mark" aria-hidden="true"><Layers3 size={24} /></span>
+        <span>DataNexus <strong>AI</strong><small>ENTERPRISE</small></span>
+      </header>
+
+      <section className="dn-entry-intro" aria-labelledby="entry-title">
+        <h1 id="entry-title">Eight data domains.<br /><span>One workspace.</span></h1>
+        <p>Explore historical data, Power BI reporting, AI capabilities and governance in DataNexus AI Enterprise.</p>
+      </section>
+
+      <section className="dn-entry-domains" aria-labelledby="entry-domains-title">
+        <h2 id="entry-domains-title">Data domains</h2>
+        <ul className="dn-entry-grid">
+          {domains.map(({ name, detail, Icon, color }) => (
+            <li key={name}>
+              <span className={`dn-entry-icon dn-entry-icon-${color}`} aria-hidden="true"><Icon size={19} strokeWidth={1.75} /></span>
+              <div><strong>{name}</strong><span>{detail}</span></div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="dn-entry-access" aria-labelledby="entry-signin-title">
+        <div className="dn-entry-access-inner">
+          <div className="dn-entry-access-top">
+            <span className="dn-entry-lock" aria-hidden="true"><LockKeyhole size={22} /></span>
+            <span className="dn-entry-environment">{hostedDemo ? "Hosted demo" : "Local workspace"}</span>
+          </div>
+          <h2 id="entry-signin-title">Sign in to DataNexus</h2>
+          <p>Access your enterprise workspace.</p>
+
+          <form className="dn-entry-form" onSubmit={submit} aria-busy={working}>
+            <label htmlFor="entry-username">Username</label>
+            <input id="entry-username" name="username" value={username} autoComplete="username"
+              autoCapitalize="none" spellCheck={false} placeholder="Enter your username" required
+              onChange={event => { setUsername(event.target.value); setDemoFilled(false); }} />
+            <label htmlFor="entry-password">Password</label>
+            <div className="dn-entry-password">
+              <input id="entry-password" name="password" type={visible ? "text" : "password"}
+                value={password} autoComplete="current-password" placeholder="Enter your password" required
+                onChange={event => { setPassword(event.target.value); setDemoFilled(false); }} />
+              <button type="button" aria-label={visible ? "Hide password" : "Show password"}
+                onClick={() => setVisible(!visible)}>
+                {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
+            {error && <p className="dn-entry-error" role="alert">{error}</p>}
+            <button className="dn-entry-submit" type="submit" disabled={working}>
+              {working ? "Signing in…" : "Sign in"} <ArrowRight size={19} aria-hidden="true" />
+            </button>
+          </form>
+
+          {hostedDemo ? (
+            <aside className="dn-entry-demo" aria-labelledby="entry-demo-title">
+              <div className="dn-entry-demo-heading">
+                <BarChart3 size={18} aria-hidden="true" />
+                <h3 id="entry-demo-title">Explore the demo</h3>
+              </div>
+              <p>Read-only access with synthetic data.</p>
+              <dl>
+                <div><dt>Username</dt><dd><code>{demoCredentials.username}</code></dd></div>
+                <div><dt>Password</dt><dd><code>{demoCredentials.password}</code></dd></div>
+              </dl>
+              <button className="dn-entry-demo-button" type="button" onClick={fillDemoCredentials} disabled={working}>
+                Use demo credentials
+              </button>
+              <span className="dn-entry-sr-only" role="status">{demoFilled ? "Demo credentials filled. Select Sign in to continue." : ""}</span>
+            </aside>
+          ) : (
+            <p className="dn-entry-local-help">To configure local access, run <code>python scripts/create_portal_env.py</code> from the project directory.</p>
+          )}
+        </div>
+      </section>
     </main>
-  </div>;
+  );
 }

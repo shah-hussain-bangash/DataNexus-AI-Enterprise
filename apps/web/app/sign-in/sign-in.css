@@ -1,146 +1,274 @@
-/* Imported only from the sign-in route. */
-.signin-shell{min-height:100vh;display:grid;grid-template-columns:minmax(410px,1fr) minmax(430px,1fr);background:#f8fafc;font-family:Manrope,Arial,sans-serif}
-.signin-art{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;min-height:100vh;padding:43px 64px;background:radial-gradient(circle at 85% 60%,#18558e,#0b284b 46%,#08162c 89%);color:#fff}
-.signin-art:before{content:"";position:absolute;inset:0;opacity:.28;background-image:linear-gradient(#4b9cb91a 1px,transparent 1px),linear-gradient(90deg,#4b9cb91a 1px,transparent 1px);background-size:40px 40px}
-.signin-brand,.signin-art-body,.signin-art-footer{position:relative;z-index:1}
-.signin-brand{display:flex;align-items:center;gap:13px;font-size:23px;font-weight:800;letter-spacing:-1px}
-.signin-brand span:not(.signin-mark){color:#76cbff}
-.signin-brand sup{font-size:9px;color:#73e1ff;margin-left:3px;vertical-align:top}
-.signin-brand small{display:block;font-size:9px;letter-spacing:2px;color:#739bbd;margin-top:3px}
-.signin-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#50c7fb,#4e6af1);box-shadow:0 10px 32px #258bdd65}
-.signin-art-body{max-width:600px;margin-top:-20px}
-.signin-label{display:flex;align-items:center;gap:9px;font-size:10px;font-weight:800;letter-spacing:2px;color:#8ecff5}
-.signin-pulse{width:8px;height:8px;background:#64e9d4;box-shadow:0 0 0 5px #64e9d421;border-radius:50%}
-.signin-art-body h1{font-size:clamp(39px,4.4vw,70px);letter-spacing:-3px;line-height:1.17;margin:25px 0}
-.signin-art-body h1 em{font-style:normal;color:#76d1fb}
-.signin-art-body p{font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.9;color:#a3c0d9;max-width:440px}
-.signin-infra{display:flex;gap:9px;flex-wrap:wrap;margin-top:36px}
-.signin-infra span{display:flex;align-items:center;gap:8px;border:1px solid #3d6b8a;padding:10px 12px;border-radius:7px;background:#0e345258;color:#a9d9f2;font-size:9px;font-weight:800;letter-spacing:.6px}
-.signin-art-footer{display:flex;align-items:center;justify-content:space-between;color:#80a7c8;font-size:10px;letter-spacing:1px}
-.signin-art-footer span:first-child{display:flex;align-items:center;gap:9px}
-.signin-orbit{position:absolute;right:-170px;top:25%;border:1px solid #66c0eb36;border-radius:50%;width:450px;height:450px;transform:rotate(30deg)}
-.signin-orbit.two{right:-90px;top:33%;width:330px;height:330px;border-style:dashed}
-.signin-orbit.three{right:-14px;top:41%;width:170px;height:170px;border-color:#8dcfee55}
-.signin-form-side{min-height:100vh;padding:32px 56px;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
-.signin-top{display:flex;justify-content:space-between;align-items:center;width:100%;color:#9aa7b9;font-size:11px;font-weight:700}
-.signin-local{display:flex;align-items:center;gap:8px;color:#418e7d;background:#e8f7f1;border-radius:6px;padding:8px 11px;font-size:9px;letter-spacing:1px}
-.signin-local span{width:7px;height:7px;background:#31c898;border-radius:50%}
-.signin-card{width:100%;max-width:415px;padding:35px 0}
-.signin-secure{display:grid;place-items:center;width:56px;height:56px;border-radius:17px;color:#4970e9;background:#e7edff;margin-bottom:28px}
-.signin-heading-label{letter-spacing:2px;color:#5284c9;font-size:10px;font-weight:800}
-.signin-card h2{font-size:29px;letter-spacing:-1.4px;margin:10px 0}
-.signin-card>p{color:#8e9bb0;line-height:1.8;margin-bottom:34px;font-size:12px}
-.signin-card form{display:flex;flex-direction:column}
-.signin-card label{font-size:11px;font-weight:800;color:#40506a;margin-bottom:10px}
-.signin-card input{width:100%;height:48px;border:1px solid #e1e7f0;border-radius:8px;padding:0 15px;color:#243754;background:#fff;outline:none;font-size:12px}
-.signin-card input:focus{border-color:#648bfa;box-shadow:0 0 0 3px #648bfa20}
-.signin-card form>input{margin-bottom:23px}
-.signin-password-heading{display:flex;justify-content:space-between;align-items:center}
-.signin-password-heading span{margin-bottom:10px;font-size:10px;color:#9aa8bb}
-.signin-password{display:flex;position:relative}
-.signin-password input{padding-right:50px}
-.signin-password button{position:absolute;right:8px;top:6px;border:0;background:transparent;height:36px;width:36px;color:#8797ad}
-.signin-submit{display:flex;justify-content:center;align-items:center;gap:11px;border:0;border-radius:8px;background:#3d64e3;color:#fff;height:49px;font-size:12px;font-weight:800;margin-top:25px;box-shadow:0 12px 22px #3d64e325}
-.signin-submit:hover:not(:disabled){background:#2854d7}
-.signin-notice{display:flex;gap:12px;margin-top:30px;padding:16px;border:1px solid #e4eef2;border-radius:9px;background:#f2f8fb;color:#7f93aa;font-family:'DM Sans',sans-serif;font-size:11px;line-height:1.7}
-.signin-notice svg{flex-shrink:0;color:#2ba18d}
-.signin-error{color:#b83b41!important;background:#fff1f0;border:1px solid #ffd6d4;border-radius:6px;padding:12px;font-size:11px;margin:12px 0 0}
-.signin-help{color:#9dabba;font-size:10px;text-align:center;line-height:1.9}
-.signin-help code{color:#627db5}
-@media(max-width:880px){.signin-shell{grid-template-columns:1fr}.signin-art{min-height:300px;padding:28px}.signin-art-body{margin:35px 0 20px}.signin-art-body h1{font-size:32px;letter-spacing:-1.4px;margin:15px 0}.signin-art-body p,.signin-infra,.signin-art-footer{display:none}.signin-form-side{min-height:580px;padding:28px 22px}.signin-card{max-width:440px}.signin-orbit{opacity:.45}}
+.dn-entry {
+  --entry-ink: #1d2041;
+  --entry-violet: #5436c5;
+  --entry-muted: #60647b;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: clamp(34px, 6vw, 112px);
+  row-gap: clamp(22px, 3.2vh, 38px);
+  min-height: 100svh;
+  padding: clamp(30px, 5vh, 64px) max(clamp(28px, 5.8vw, 98px), calc((100vw - 1450px) / 2));
+  overflow: clip;
+  color: #f6f5ff;
+  background: radial-gradient(ellipse at 40% 0%, #35306a 0, transparent 52%),
+    radial-gradient(ellipse at 100% 100%, #211a48 0, transparent 60%), #101329;
+  font-family: Inter, "Segoe UI", sans-serif;
+}
 
-/* Phase 3A.3 — refined sign-in */
-.signin-shell{grid-template-columns:minmax(470px,1.05fr) minmax(430px,.95fr);background:#f5f8fc}
-.signin-art{background:radial-gradient(circle at 75% 45%,#15507a,transparent 50%),linear-gradient(130deg,#061528,#0a2d4c 66%,#123d63);padding:45px clamp(35px,5vw,86px)}
-.signin-art-body h1{font-size:clamp(48px,4.5vw,77px);letter-spacing:-3px;line-height:1.13}
-.signin-art-body h1 em{background:linear-gradient(100deg,#73e6e7,#96c0ff);color:transparent;-webkit-background-clip:text;background-clip:text}
-.signin-art-body p{font-size:14px;max-width:480px}
-.signin-console{width:min(530px,100%);margin-top:38px;background:#092941dd;border:1px solid #457e9a89;border-radius:14px;overflow:hidden;box-shadow:0 20px 50px #03122766}
-.signin-console-header{display:flex;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #4b80935c;color:#a4d5e8;font-size:9px;letter-spacing:.7px;font-weight:800}
-.signin-console-header>span:first-child{display:flex;align-items:center;gap:8px}.signin-console-pulse{width:7px;height:7px;background:#68e9d0;border-radius:50%}
-.signin-console-body{padding:21px}.signin-console-path{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.signin-console-node{display:flex;align-items:center;gap:7px;background:#1d517090;border:1px solid #468ca171;border-radius:8px;padding:10px;color:#bde7f2;font-size:9px;font-weight:800}.signin-console-node svg{color:#75e7e0}
-.signin-console-wire{flex:1;height:1px;background:repeating-linear-gradient(90deg,#5bced4 0 5px,transparent 5px 9px)}
-.signin-console-caption{display:flex;align-items:center;gap:8px;margin-top:16px;color:#9fc4d8;font-size:10px}
-.signin-form-side{background:radial-gradient(circle at 88% 5%,#eaf0ff,transparent 50%),#f7f9fd;padding:34px 42px}
-.signin-card{background:#fff;border:1px solid #e6edf6;border-radius:21px;box-shadow:0 25px 65px #193c7213;max-width:470px;padding:38px 42px}
-.signin-card h2{font-size:30px}.signin-card input{height:50px;border-radius:9px}.signin-submit{background:linear-gradient(120deg,#2c5bdf,#457bf0);height:52px}
-.signin-secure{background:linear-gradient(135deg,#e2efff,#ebe9ff)}.signin-notice{background:#f5faff;border-color:#e5eef9}
-@media(max-width:1120px){.signin-art{padding:35px}.signin-form-side{padding:25px}}
-@media(max-width:880px){.signin-shell{grid-template-columns:1fr}.signin-art{min-height:280px}.signin-art-body h1{font-size:39px}.signin-console{display:none}.signin-form-side{padding:25px 20px}.signin-card{padding:32px 28px}}
-@media(max-width:480px){.signin-card{padding:27px 20px}.signin-art{min-height:255px}}
+.dn-entry::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(#b4adff13 1px, transparent 1px),
+    linear-gradient(90deg, #b4adff13 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(ellipse at 28% 38%, black 2%, transparent 66%);
+}
 
-/* Photo-led aviation sign-in: documented Creative Commons images,
-   remote imagery is illustrative and never presented as telemetry. */
-.signin-art{isolation:isolate;background:linear-gradient(120deg,#07172b,#092e4d);min-width:0}
-.signin-photo-backdrop{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(90deg,#061526e8 2%,#08223ad6 48%,#071d31a0 100%),linear-gradient(0deg,#061627 0%,transparent 42%),url("https://commons.wikimedia.org/wiki/Special:FilePath/Dubai_Airport_overview.jpg?width=1600");background-size:cover;background-position:center;opacity:.96}
-.signin-art:before{z-index:0;opacity:.12}
-.signin-brand,.signin-art-body,.signin-art-footer,.signin-image-credit{position:relative;z-index:2}
-.signin-art-body{margin-top:28px}
-.signin-art-body h1{font-size:clamp(43px,4vw,67px);margin:20px 0 12px;text-shadow:0 3px 25px #04132684}
-.signin-art-body p{color:#d2e7f0;text-shadow:0 1px 8px #00172f;max-width:525px}
-.signin-infra{margin-top:22px}
-.signin-infra span{background:#0b2b44c2;border:1px solid #77bcd169;backdrop-filter:blur(9px)}
-.signin-photo-gallery{display:grid;grid-template-columns:1fr 1fr;gap:13px;max-width:555px;margin-top:26px}
-.signin-photo-tile{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;min-height:150px;overflow:hidden;border:1px solid #ffffff45;border-radius:13px;padding:17px;box-shadow:0 12px 28px #00132665;background-position:center;background-size:cover}
-.signin-photo-tile:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#03172cee 2%,#062443a0 55%,#09315b15);z-index:-1}
-.signin-photo-aircraft{background-image:url("https://commons.wikimedia.org/wiki/Special:FilePath/A2613-Dubai_Airport-Emirates2.jpg?width=780")}
-.signin-photo-airport{background-image:url("https://commons.wikimedia.org/wiki/Special:FilePath/Dubai_Airport_overview.jpg?width=900")}
-.signin-photo-kicker{font-size:9px;font-weight:800;letter-spacing:1.3px;color:#83edf0;margin-bottom:9px}
-.signin-photo-tile strong{font-size:14px;line-height:1.25;color:#fff;letter-spacing:-.2px}
-.signin-photo-tile>span:last-child{font-size:10px;color:#d0e6f2;line-height:1.5;margin-top:5px}
-.signin-console{display:none}
-.signin-orbit{display:none}
-.signin-art-footer{margin-top:20px;color:#bed8e7}
-.signin-image-credit{font-size:9px;color:#c8dce7b3;margin-top:11px;line-height:1.6}
-.signin-image-credit a{color:#c4ebfa;text-decoration:underline;text-underline-offset:2px}
-.signin-form-side{background:radial-gradient(circle at 80% 10%,#eaf0ff,transparent 50%),#f5f8fc}
-.signin-card{box-shadow:0 26px 70px #1b3f7515}
-@media(max-width:1120px){.signin-photo-tile{min-height:125px}.signin-photo-gallery{gap:8px}}
-@media(max-width:880px){.signin-art{min-height:350px;padding:24px}.signin-art-body{margin:30px 0 12px}.signin-art-body h1{font-size:37px}.signin-photo-gallery{display:none}.signin-photo-backdrop{background-position:center 45%}.signin-image-credit{font-size:8px}.signin-art-footer{display:flex}}
-@media(max-width:480px){.signin-art{min-height:315px}.signin-art-body h1{font-size:32px}.signin-art-body p{display:block;font-size:11px;line-height:1.55}.signin-image-credit{margin-top:6px}}
-@media(prefers-reduced-motion:reduce){.signin-photo-tile{transition:none}}
+.dn-entry-brand {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  font-weight: 750;
+  font-size: 20px;
+  line-height: 1.05;
+  letter-spacing: -.025em;
+}
 
+.dn-entry-brand strong { color: #c1b1ff; }
+.dn-entry-brand small {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .2em;
+  color: #c7c4e4;
+}
 
-/* Approved photographic sign-in system: two-column split and light auth panel. */
-.signin-shell{grid-template-columns:minmax(0,1.55fr) minmax(380px,.9fr);min-height:100vh;background:#ecf5fc}
-.signin-art{min-width:0;min-height:100vh;padding:36px clamp(30px,5vw,90px);background:#031c34}
-.signin-photo-backdrop{background-image:linear-gradient(180deg,#031b32fa 0%,#05243bde 34%,#07304872 61%,#06192c47 100%),url("https://commons.wikimedia.org/wiki/Special:FilePath/Dubai_Airport_overview.jpg?width=1800");background-position:center,center 52%;background-size:cover}
-.signin-art:before{background-image:radial-gradient(circle at 75% 35%,transparent,#05253b20 60%);opacity:.45}
-.signin-brand{font-size:23px;align-items:center;color:white}.signin-brand span:not(.signin-mark){color:#edc376}.signin-mark{background:linear-gradient(145deg,#eac781,#ba8548);box-shadow:0 7px 22px #e1af6945;color:#08213c}
-.signin-brand small{color:#d1e6f2}
-.signin-art-body{margin-top:35px;max-width:700px}
-.signin-label{color:#c5e4f1}.signin-art-body h1{font-size:clamp(41px,4.25vw,69px);line-height:1.1;letter-spacing:-2.4px;margin:23px 0 18px;color:white;text-shadow:0 5px 20px #00101f}
-.signin-art-body h1 em{color:#74eee9;background:linear-gradient(90deg,#77f5ec,#9bd8ff);-webkit-background-clip:text;background-clip:text}
-.signin-art-body p{color:#d6eaf3;font-size:15px;line-height:1.65;max-width:535px}
-.signin-infra{margin-top:25px;gap:10px}.signin-infra span{color:#dffcff;border:1px solid #74dee88a;background:#072e46c7;padding:11px 13px;border-radius:21px}
-.signin-photo-gallery{max-width:690px;gap:14px;margin-top:28px}.signin-photo-tile{min-height:175px;border-radius:12px;border-color:#83c3de70}
-.signin-photo-aircraft{background-position:50% 50%}.signin-photo-airport{background-position:50% 45%}
-.signin-art-footer{color:#dcecf3}.signin-image-credit{color:#b5d8ea;font-size:9px}.signin-image-credit a{color:#d1efff}
-.signin-form-side{background:radial-gradient(circle at 85% 10%,#dcecfb,#f4faff 45%,#eaf5fb 100%);padding:32px clamp(22px,3vw,52px)}
-.signin-top{color:#466581;font-size:11px}.signin-local{background:#e6f9fb;color:#078e9b;border:1px solid #69d3d9;padding:9px 13px;border-radius:18px}
-.signin-local span{background:#19b6bb}.signin-card{background:transparent;box-shadow:none;border:none;padding:26px 4px;max-width:470px}
-.signin-secure{margin:0 auto 26px;background:#dff4fb;border:1px solid #c4e8f4;color:#156d9a;width:65px;height:65px}
-.signin-heading-label{text-align:center;color:#3186a0}.signin-card h2{text-align:center;font-size:clamp(23px,2.3vw,34px);letter-spacing:-1.4px;color:#092c49}
-.signin-card>p{text-align:center;color:#5d7f96;font-size:13px}
-.signin-card label{font-size:12px;color:#193854}.signin-card input{height:53px;background:#f8fcff;border:1px solid #9ebdd1;border-radius:10px;color:#102f4b;font-size:13px}
-.signin-card input:focus{border-color:#04b3b9;box-shadow:0 0 0 3px #04b3b920}.signin-password-heading span{color:#738ca2}
-.signin-submit{height:55px;background:linear-gradient(100deg,#00bcb3,#006885);border:0;box-shadow:0 11px 22px #067a8b3d;border-radius:11px;font-size:14px}
-.signin-submit:hover:not(:disabled){background:linear-gradient(100deg,#00a8aa,#005d7f)}
-.signin-notice{color:#38647b;background:#edf8fc;border-color:#d6ecf3}.signin-notice svg{color:#b28c3d}
-.signin-help{color:#66889d}.signin-help code{color:#316c92}
-@media(max-width:1100px){.signin-shell{grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr)}.signin-art{padding:30px}.signin-photo-gallery{grid-template-columns:1fr}.signin-photo-tile:last-child{display:none}.signin-art-body h1{font-size:42px}}
-@media(max-width:880px){.signin-shell{grid-template-columns:1fr}.signin-art{min-height:350px;padding:26px}.signin-art-body{margin:38px 0 16px}.signin-art-body h1{font-size:38px}.signin-photo-gallery{display:none}.signin-form-side{min-height:570px;padding:25px 22px}.signin-card{padding:26px 2px}.signin-photo-backdrop{background-position:50% 61%}.signin-art-footer{margin-top:18px}}
-@media(max-width:480px){.signin-art{min-height:345px}.signin-art-body h1{font-size:31px}.signin-art-body p{font-size:12px}.signin-infra{display:none}.signin-brand{font-size:18px}.signin-card h2{font-size:26px}}
+.dn-entry-brand-mark,
+.dn-entry-lock {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 46px;
+  block-size: 46px;
+  border-radius: 14px;
+}
 
+.dn-entry-brand-mark {
+  border: 1px solid #a895ff65;
+  background: linear-gradient(145deg, #8d73ff45, #41398535);
+  color: #d5caff;
+}
 
-/* Approved split sign-in with photographic aircraft hero */
-.signin-shell{grid-template-columns:minmax(0,1.58fr) minmax(380px,.9fr)}
-.signin-art{padding:34px clamp(30px,5vw,88px);min-height:100vh}
-.signin-photo-backdrop{background-image:linear-gradient(180deg,#061b30fb 0%,#08223be8 31%,#062e48a4 58%,#0b2e4657 81%,#06192c80 100%),url("https://commons.wikimedia.org/wiki/Special:FilePath/Dubai_Airport_16.08.2009_05-14-19.jpg?width=1800");background-position:center,center 66%;background-size:cover}
-.signin-art-body{max-width:715px;margin:25px 0 18px}.signin-art-body h1{font-size:clamp(41px,4.5vw,71px);line-height:1.12;letter-spacing:-2.5px}.signin-art-body h1 em{background:linear-gradient(95deg,#6df1e9,#a4daff);background-clip:text;-webkit-background-clip:text;color:transparent}.signin-art-body p{max-width:570px;color:#e7f7ff;font-size:14px;line-height:1.75}
-.signin-infra{margin-top:24px}.signin-infra span{background:#082943a6;border-color:#70d5e6a1}.signin-photo-gallery{display:none}
-.signin-form-side{background:linear-gradient(150deg,#f5faff,#e6f3fb);padding:27px clamp(25px,3vw,50px)}.signin-card{max-width:450px}.signin-secure{margin:0 auto 25px}.signin-card h2{font-size:clamp(27px,2.5vw,35px)}.signin-card input{background:#f8fcff;border-color:#acc3d7}
-.signin-submit{background:linear-gradient(100deg,#02c6bb,#007e91)}.signin-submit:hover:not(:disabled){background:linear-gradient(100deg,#05aba9,#006b80)}.signin-notice{background:#eef9fc}
-@media(max-width:900px){.signin-shell{grid-template-columns:1fr}.signin-art{min-height:375px;padding:27px}.signin-art-body h1{font-size:39px}.signin-photo-backdrop{background-position:center 62%}.signin-form-side{min-height:570px;padding:26px 22px}}
-@media(max-width:480px){.signin-art{min-height:335px}.signin-art-body h1{font-size:32px}}
+.dn-entry-intro { grid-column: 1; align-self: end; }
+.dn-entry-intro h1 {
+  margin: 0;
+  font-family: Manrope, Inter, "Segoe UI", sans-serif;
+  font-size: clamp(37px, 5.4vw, 82px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -.07em;
+  text-wrap: balance;
+}
+.dn-entry-intro h1 span { color: #c3b2ff; }
+.dn-entry-intro p {
+  max-width: 48ch;
+  margin: 16px 0 0;
+  color: #cecee6;
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.55;
+}
+
+.dn-entry-domains { grid-column: 1; }
+.dn-entry-domains h2 {
+  margin: 0 0 12px;
+  font-size: .84rem;
+  font-weight: 650;
+  color: #e4e2fa;
+}
+
+.dn-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.dn-entry-grid li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 59px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #bab5ff32;
+  border-radius: 11px;
+  background: #1d2140bb;
+}
+
+.dn-entry-icon {
+  display: grid;
+  flex: 0 0 34px;
+  place-items: center;
+  height: 34px;
+  border-radius: 9px;
+  color: var(--domain-color);
+  background: color-mix(in srgb, var(--domain-color) 16%, #171b38);
+}
+.dn-entry-icon-sky { --domain-color: #9ad6ff; }
+.dn-entry-icon-violet { --domain-color: #c6b6ff; }
+.dn-entry-icon-amber { --domain-color: #ffd290; }
+.dn-entry-icon-rose { --domain-color: #ffb4d4; }
+.dn-entry-icon-mint { --domain-color: #8be8d9; }
+
+.dn-entry-grid strong, .dn-entry-grid li div span { display: block; }
+.dn-entry-grid strong { font-size: .84rem; font-weight: 680; line-height: 1.25; }
+.dn-entry-grid li div span { margin-top: 3px; color: #c0c2dd; font-size: .73rem; line-height: 1.3; }
+
+.dn-entry-access {
+  grid-area: 1 / 2 / span 3 / 3;
+  align-self: center;
+  justify-self: end;
+  width: min(100%, 500px);
+  padding: clamp(24px, 3.3vw, 46px);
+  border: 1px solid #e0dafa;
+  border-radius: 27px;
+  background: #fcfbff;
+  color: var(--entry-ink);
+  box-shadow: 0 28px 75px #06061868;
+}
+
+.dn-entry-access-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dn-entry-lock { background: #efeaff; color: var(--entry-violet); }
+.dn-entry-environment {
+  padding: 6px 10px;
+  border: 1px solid #ded5fa;
+  border-radius: 100px;
+  background: #f5f0ff;
+  color: #5338a9;
+  font-size: .74rem;
+  font-weight: 700;
+}
+
+.dn-entry-access h2 {
+  margin: 18px 0 6px;
+  font-family: Manrope, Inter, "Segoe UI", sans-serif;
+  font-size: clamp(27px, 2.55vw, 39px);
+  font-weight: 800;
+  line-height: 1.13;
+  letter-spacing: -.05em;
+}
+
+.dn-entry-access p { margin: 0; color: var(--entry-muted); font-size: .9rem; line-height: 1.5; }
+.dn-entry-form { display: grid; gap: 8px; margin-top: 22px; }
+.dn-entry-form label { font-size: .83rem; font-weight: 700; }
+.dn-entry-form label:not(:first-child) { margin-top: 5px; }
+.dn-entry-form input {
+  display: block;
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid #d7d5e5;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--entry-ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.dn-entry-form input::placeholder { color: #656a82; font-size: .87rem; }
+.dn-entry-password { position: relative; }
+.dn-entry-password input { padding-right: 49px; }
+.dn-entry-password button {
+  display: grid;
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  place-items: center;
+  width: 44px;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  color: #605c7c;
+  cursor: pointer;
+}
+
+.dn-entry-submit, .dn-entry-demo-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 9px;
+  font-size: .88rem;
+  font-weight: 720;
+  cursor: pointer;
+}
+.dn-entry-submit {
+  gap: 10px;
+  margin-top: 7px;
+  background: #5637c8;
+  border: 1px solid #5637c8;
+  color: #fff;
+}
+.dn-entry-submit:hover { background: #4528af; }
+.dn-entry button:disabled { opacity: .66; cursor: wait; }
+.dn-entry :is(button, input):focus-visible {
+  outline: 2px solid #6144d6;
+  outline-offset: 2px;
+}
+.dn-entry-access .dn-entry-error { color: #a02747; padding: 4px 0; font-size: .85rem; }
+
+.dn-entry-demo {
+  margin-top: 19px;
+  padding: 13px;
+  border: 1px solid #e4def5;
+  border-radius: 13px;
+  background: #f5f1ff;
+}
+.dn-entry-demo-heading { display: flex; align-items: center; gap: 7px; color: #5130a9; }
+.dn-entry-demo-heading h3 { margin: 0; color: var(--entry-ink); font-size: .91rem; }
+.dn-entry-demo p { margin-top: 4px; font-size: .79rem; }
+.dn-entry-demo dl { display: grid; gap: 5px; margin: 10px 0; }
+.dn-entry-demo dl div { display: grid; grid-template-columns: 65px minmax(0, 1fr); align-items: start; gap: 6px; }
+.dn-entry-demo dt { color: var(--entry-muted); font-size: .76rem; }
+.dn-entry-demo dd { margin: 0; color: #382578; font-size: .77rem; overflow-wrap: anywhere; }
+.dn-entry-demo-button {
+  width: 100%;
+  border: 1px solid #b7a5ed;
+  background: #fff;
+  color: #4b2bb4;
+}
+.dn-entry-demo-button:hover, .dn-entry-password button:hover { background: #ece5ff; }
+.dn-entry-access .dn-entry-local-help { margin-top: 18px; }
+.dn-entry-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .dn-entry { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; padding: 30px clamp(16px, 6vw, 50px) 42px; }
+  .dn-entry-intro h1 { font-size: clamp(39px, 8vw, 64px); }
+  .dn-entry-access { grid-area: 3 / 1; justify-self: start; width: min(100%, 580px); }
+  .dn-entry-domains { grid-row: 4; }
+}
+
+@media (max-width: 370px) {
+  .dn-entry { padding-inline: 14px; }
+  .dn-entry-access { padding: 19px; }
+  .dn-entry-grid li { gap: 6px; padding: 7px; }
+  .dn-entry-icon { flex-basis: 27px; height: 29px; }
+  .dn-entry-icon svg { width: 15px; }
+}
