@@ -7,6 +7,43 @@
 ## Mission
 Build a secure, reproducible, cloud-native platform for real-time and batch data processing, governed AI investigation, multilingual analytics, and evidence-backed human decisions.
 
+<!-- datanexus-portal-gallery:start -->
+## DataNexus AI sign-in and portal
+
+**Current local application screenshots — 1 December 2026.** These images show
+the running DataNexus AI application, alongside the separate Power BI report
+documented below.
+
+### Sign-in
+
+The current sign-in page provides access to the local aviation intelligence
+workspace. The screenshot has empty username and password fields.
+
+![Latest DataNexus AI sign-in page with aviation imagery and empty sign-in fields](docs/assets/portal/sign-in-latest.jpg)
+
+### Portal overview
+
+The current Command Overview includes workspace navigation, aviation event
+counts, aircraft positions, source observations, data-quality information and
+integration status.
+
+![Latest DataNexus AI portal Command Overview with aviation workspace navigation, event cards, aircraft map, integrations and pipeline status](docs/assets/portal/portal-overview-latest.jpg)
+
+The captured tenant currently has **zero stored aviation observations**.
+Integration health is labelled **Not monitored**, and AI features remain marked
+as planned. These portal counters are scoped to the signed-in tenant; they are
+separate from the nine historical datasets available in the Power BI dashboard.
+
+The application uses local signed sessions. Enterprise SSO, MFA and multi-user
+RBAC are not yet implemented. These screenshots do not establish production
+readiness.
+
+Illustrative airport photography shown in the application is credited to
+[A2613 (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:A2613-Dubai_Airport-Emirates2.jpg)
+and [Umair Shaikh (CC BY-SA 2.0)](https://commons.wikimedia.org/wiki/File:Dubai_Airport_overview.jpg).
+No airline affiliation is implied.
+<!-- datanexus-portal-gallery:end -->
+
 <!-- powerbi-report-gallery:start -->
 ## One-page Power BI dashboard
 
