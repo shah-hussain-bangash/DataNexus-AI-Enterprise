@@ -40,7 +40,26 @@ function Figure({live=false}:{live?:boolean}){return <div className="nx-figure">
 function State({stale=false}:{stale?:boolean}){return <span className={stale?"nx-state stale":"nx-state"}>{stale?"Stale (simulated)":"Unavailable"}</span>}
 export default function Workspaces(){
 const [domain,setDomain]=useState<Id>("mobility"),[mode,setMode]=useState<Mode>("overview"),[report,setReport]=useState(0),[station,setStation]=useState("Sample station"),[period,setPeriod]=useState("2025 Q4"),[region,setRegion]=useState("All regions"),[search,setSearch]=useState(""),[stale,setStale]=useState(false),[mobile,setMobile]=useState(false),[previewState,setPreviewState]=useState<PreviewState>("ready");
-useEffect(()=>{const p=new URLSearchParams(location.search),d=p.get("domain"),m=p.get("view"),s=p.get("station");if(domains.some(x=>x.id===d))setDomain(d as Id);if(modes.some(x=>x[0]===m))setMode(m as Mode);if(s)setStation(s.slice(0,80));const per=p.get("period"),reg=p.get("region");if(per&&["2025 Q4","2025 Q3","2024"].includes(per))setPeriod(per);if(reg&&["All regions","NYC","US","Dubai","Global"].includes(reg))setRegion(reg)},[]);
+useEffect(() => {
+  function restoreLocation() {
+    const params = new URLSearchParams(window.location.search);
+    const selectedDomain = domains.find(({ id }) => id === params.get("domain"));
+    const selectedMode = modes.find(([id]) => id === params.get("view"));
+    const selectedPeriod = params.get("period");
+    const selectedRegion = params.get("region");
+
+    setDomain(selectedDomain?.id ?? "mobility");
+    setMode(selectedMode?.[0] ?? "overview");
+    setStation(params.get("station")?.slice(0, 80) || "Sample station");
+    setPeriod(selectedPeriod && ["2025 Q4", "2025 Q3", "2024"].includes(selectedPeriod) ? selectedPeriod : "2025 Q4");
+    setRegion(selectedRegion && ["All regions", "NYC", "US", "Dubai", "Global"].includes(selectedRegion) ? selectedRegion : "All regions");
+    setMobile(false);
+  }
+
+  restoreLocation();
+  window.addEventListener("popstate", restoreLocation);
+  return () => window.removeEventListener("popstate", restoreLocation);
+}, []);
 const [signOutError, setSignOutError] = useState("");
 const navigation = useRef<HTMLElement>(null);
 const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -95,7 +114,19 @@ async function signOut() {
     setSignOutError("Could not sign out. Please try again.");
   }
 }
-const navigate=(id:Id,view:Mode)=>{setDomain(id);setMode(view);if(mobile)closeMenu();const u=new URL(location.href);u.searchParams.set("domain",id);u.searchParams.set("view",view);history.replaceState(null,"",u);window.scrollTo(0,0)};
+function navigate(id: Id, view: Mode) {
+  if (mobile) closeMenu();
+  if (id === domain && view === mode) return;
+
+  const url = new URL(window.location.href);
+  url.searchParams.set("domain", id);
+  url.searchParams.set("view", view);
+  url.hash = "";
+  window.history.pushState(null, "", url);
+  setDomain(id);
+  setMode(view);
+  window.scrollTo(0, 0);
+}
 const updateQuery=(key:string,value:string)=>{const u=new URL(location.href);u.searchParams.set(key,value);history.replaceState(null,"",u)};
 const changeStation=(s:string)=>{setStation(s);const u=new URL(location.href);u.searchParams.set("station",s);history.replaceState(null,"",u)};
 const fields=[["Historical source",data.historical],["Latest upstream",data.latest],["Region",region],["Reference period",period],["Approved snapshot","—"],["Provider timestamp","—"],["Last successful fetch","—"]];
