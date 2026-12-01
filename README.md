@@ -15,7 +15,9 @@ For manual sign-in, use these public demo credentials.
 - **Demo username** `demo`
 - **Demo password** `DataNexus-Preview-2026`
 
-The hosted demo runs on Render Free and provides read-only access to synthetic data.
+The hosted demo runs on Render Free and provides read-only access to synthetic data. If Render shows a startup screen, wait for the sign-in page to load.
+
+[View the hosted demo source](https://github.com/shah-hussain-bangash/DataNexus-AI-Enterprise/tree/deploy/render-demo) · [View the current sign-in artwork](https://github.com/shah-hussain-bangash/DataNexus-AI-Enterprise/blob/deploy/render-demo/apps/web/public/images/datanexus-signin-flow.webp)
 
 ## Mission
 Build a secure, reproducible, cloud-native platform for real-time and batch data processing, governed AI investigation, multilingual analytics, and evidence-backed human decisions.
@@ -23,7 +25,7 @@ Build a secure, reproducible, cloud-native platform for real-time and batch data
 <!-- datanexus-portal-gallery:start -->
 ## DataNexus AI enterprise portal
 
-**Latest portal screenshots — 1 December 2026.** The main enterprise portal is
+**Local portal screenshots from 1 December 2026.** To see the current hosted design, open the [live sign-in page](https://datanexus-demo.onrender.com/sign-in) and select **Launch live demo**. The main enterprise portal is
 now **`/workspaces`**, with domain navigation, historical analytics, reporting
 and governance views.
 
@@ -85,12 +87,11 @@ These are historical source amounts, not net revenue or a live feed.
 <details>
 <summary><strong>Explore sign-in and governance screenshots</strong></summary>
 
-### Current sign-in
+### Earlier local sign-in
 
-The running application's sign-in page retains its aviation imagery. The
-capture uses empty username and password fields.
+This capture shows the earlier aviation-themed local sign-in. The hosted version uses a waterfront background and an illustration of data flowing through a lakehouse to AI agents.
 
-![Current DataNexus AI sign-in page with aviation imagery and empty credential fields](docs/assets/portal/sign-in-2026-12-01-7cce0469e1fb.jpg)
+![Earlier local DataNexus AI sign-in page with aviation imagery and empty credential fields](docs/assets/portal/sign-in-2026-12-01-7cce0469e1fb.jpg)
 
 ### Enterprise identity and governance
 
@@ -106,7 +107,7 @@ implemented.
 Screenshots show the running local application, including its visible
 implementation-status labels. They do not establish production readiness.
 
-Illustrative airport photography shown on sign-in is credited to
+Illustrative airport photography in the earlier local sign-in capture is credited to
 [A2613 (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:A2613-Dubai_Airport-Emirates2.jpg)
 and [Umair Shaikh (CC BY-SA 2.0)](https://commons.wikimedia.org/wiki/File:Dubai_Airport_overview.jpg).
 No airline affiliation is implied.
