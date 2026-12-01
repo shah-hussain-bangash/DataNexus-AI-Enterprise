@@ -8,7 +8,10 @@
 
 [Sign in to DataNexus AI Enterprise](https://datanexus-demo.onrender.com/sign-in)
 
-The hosted demo runs on Render Free and uses synthetic data. Sign in with your demo credentials to access the workspace.
+- **Demo username** `demo`
+- **Demo password** `DataNexus-Preview-2026`
+
+This public visitor account has read-only access to the synthetic demo on Render Free.
 
 ## Mission
 Build a secure, reproducible, cloud-native platform for real-time and batch data processing, governed AI investigation, multilingual analytics, and evidence-backed human decisions.
