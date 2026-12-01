@@ -40,6 +40,6 @@ class EIA930BulkTests(unittest.TestCase):
    wrong=Path(p)/"incorrect.csv";wrong.write_text(fake_csv())
    with self.assertRaises(ValueError):bulk.import_csv(wrong,Path(p)/"out")
  def test_powerbi_exporter_recognizes_bulk(self):
-  s=(ROOT/"dashboards/powerbi/Update_DataNexus_Overview.py").read_text()
-  self.assertIn("eia_bulk.load",s)
-  self.assertIn("EIA-930 six-month BALANCE CSV",s)
+  s=(ROOT/"dashboards/powerbi/Update_DataNexus_Unified.py").read_text()
+  self.assertIn("load('eia_energy_bulk')",s)
+  self.assertIn("EIA-930 | PJM demand",s)

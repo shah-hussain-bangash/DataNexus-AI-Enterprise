@@ -1,6 +1,9 @@
 # Roadmap & release gates
 Milestones are outcome-driven, not a promise of delivery dates.
 
+See the [remaining-phase development plan](../12-production-operations/remaining-phases-development.md)
+for the active foundation increment, validation results and dependencies for subsequent work.
+
 | Gate | Deliverable | Exit criterion |
 |---|---|---|
 | G0 | Architecture baseline | Vision, BRD, SRS, C4, ADRs, threat model reviewed |

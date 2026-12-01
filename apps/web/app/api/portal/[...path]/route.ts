@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
-export async function GET(request: NextRequest, context: { params: { path: string[] } }) {
-  const key = context.params.path.join("/");
+export async function GET(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
+  const { path } = await context.params;
+  const key = path.join("/");
   if (!new Set(["overview", "events", "quality", "catalog", "readiness", "nyc-tlc/bronze", "nyc-tlc/reporting", "nyc-tlc/quality", "mta/observations","mta/monitor","mta/alert-history","mta/incident-reviews","mta/recovery"]).has(key)) return NextResponse.json({error:"Not found"},{status:404});
   const token = request.cookies.get("datanexus_session")?.value;
   if (!token) return NextResponse.json({ error: "Authentication required" }, { status: 401 });

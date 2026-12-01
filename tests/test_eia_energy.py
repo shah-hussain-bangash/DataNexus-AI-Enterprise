@@ -71,7 +71,7 @@ class EnergyTests(unittest.TestCase):
    self.assertEqual(result,expected)
    self.assertNotIn("test-secret-key",result)
  def test_powerbi_contract(self):
-  exporter=(ROOT/"dashboards/powerbi/Update_DataNexus_Overview.py").read_text()
-  model=(ROOT/"dashboards/powerbi/DataNexus_EndToEnd.SemanticModel/definition/model.tmdl").read_text()
-  self.assertIn("'energy_hourly':energy_rows",exporter)
-  self.assertIn("ref table EnergyHourly",model)
+  exporter=(ROOT/"dashboards/powerbi/Update_DataNexus_Unified.py").read_text()
+  model=(ROOT/"dashboards/powerbi/DataNexus_Unified.SemanticModel/definition/model.tmdl").read_text()
+  self.assertIn("load('eia_energy_bulk')",exporter)
+  self.assertIn("ref table Daily",model)

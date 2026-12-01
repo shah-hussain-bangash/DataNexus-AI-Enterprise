@@ -64,13 +64,13 @@ def load(folder=OUT):
  p=files[0]
  if p.is_symlink() or p.stat().st_size>10000:raise ValueError("Unsafe manifest")
  report=json.loads(p.read_text(encoding="utf-8"))
- if report.get("source")!="USGS ComCat" or report.get("production_approved") is not False or report.get("continuous") is not False:raise ValueError("Unverified report")
+ if not isinstance(report,dict) or report.get("source")!="USGS ComCat" or report.get("production_approved") is not False or report.get("continuous") is not False:raise ValueError("Unverified report")
  name=report["snapshot"]
  if not isinstance(name,str) or not name.startswith("usgs-") or not name.endswith(".json") or "/" in name or "\\" in name:raise ValueError("Invalid snapshot path")
  snap=folder/name
  if snap.is_symlink() or not snap.is_file() or snap.stat().st_size>8_000_000:raise ValueError("Snapshot missing")
  events=json.loads(snap.read_text(encoding="utf-8"))
- if len(events)!=report["count"] or hashlib.sha256(json.dumps(events,sort_keys=True).encode()).hexdigest()!=report["records_sha256"]:raise ValueError("Changed records")
+ if not isinstance(events,list) or len(events)!=report["count"] or hashlib.sha256(json.dumps(events,sort_keys=True).encode()).hexdigest()!=report["records_sha256"]:raise ValueError("Changed records")
  for row in events:
   if set(row)!={"event_id","date","event_utc","magnitude","latitude","longitude","depth_km","place"} or not report["start"]<=row["date"]<report["end"]:raise ValueError("Invalid record")
  return {"metadata":report,"records":events}
