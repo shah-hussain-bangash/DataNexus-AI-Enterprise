@@ -6,7 +6,7 @@
 
 ## Hosted demo
 
-[Open DataNexus AI Enterprise](https://datanexus-demo.onrender.com/workspaces) · [Sign in](https://datanexus-demo.onrender.com/sign-in) · [All 72 capabilities](https://datanexus-demo.onrender.com/workspaces?view=capabilities)
+[Sign in to DataNexus AI Enterprise](https://datanexus-demo.onrender.com/sign-in)
 
 The hosted demo runs on Render Free and uses synthetic data. Sign in with your demo credentials to access the workspace.
 
