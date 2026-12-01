@@ -8,39 +8,92 @@
 Build a secure, reproducible, cloud-native platform for real-time and batch data processing, governed AI investigation, multilingual analytics, and evidence-backed human decisions.
 
 <!-- datanexus-portal-gallery:start -->
-## DataNexus AI sign-in and portal
+## DataNexus AI enterprise portal
 
-**Fresh screenshots from the confirmed local pages — 1 December 2026.**
-Sign-in was captured from `http://127.0.0.1:13000/sign-in`; the portal was
-captured from `http://127.0.0.1:13000/` after its data finished loading.
-These images show the running DataNexus AI application, alongside the separate
-Power BI report documented below.
+**Latest portal screenshots — 1 December 2026.** The main enterprise portal is
+now **`/workspaces`**, with domain navigation, historical analytics, reporting
+and governance views.
 
-### Sign-in
+| Local page | Open |
+|---|---|
+| Enterprise portal | [Open workspaces](http://127.0.0.1:13000/workspaces) |
+| All 72 capabilities | [Browse the capabilities catalog](http://127.0.0.1:13000/workspaces?view=capabilities) |
+| Sign-in | [Open sign-in](http://127.0.0.1:13000/sign-in) |
+| Security Center | [View identity and governance design](http://127.0.0.1:13000/workspaces?view=security-studio&domain=mobility) |
 
-The current sign-in page provides access to the local aviation intelligence
-workspace. The screenshot has empty username and password fields.
+These links open the application on your own computer while the local service
+is running on port 13000. They are not a publicly hosted deployment.
 
-![Latest DataNexus AI sign-in page with aviation imagery and empty sign-in fields](docs/assets/portal/sign-in-2026-12-01-7cce0469e1fb.jpg)
+### Enterprise workspace overview
 
-### Portal overview
+The portal brings seven domain workspaces into one navigation experience:
+Urban Mobility, Weather & Climate, Seismic Activity, Coastal Water Levels,
+River & Watershed, Dubai Property and Energy Grid.
 
-The current Command Overview includes workspace navigation, aviation event
-counts, aircraft positions, source observations, data-quality information and
-integration status.
+![DataNexus AI enterprise workspaces portal showing Urban Mobility, seven domain workspaces and reporting navigation](docs/assets/portal/workspaces-overview-2026-12-01-af380790ca67.jpg)
 
-![Latest DataNexus AI portal Command Overview with aviation workspace navigation, event cards, aircraft map, integrations and pipeline status](docs/assets/portal/portal-overview-2026-12-01-dbb44248bfaa.jpg)
+The overview's domain cards and illustrative charts are labelled **design
+fixtures**. Verified local historical data appears in the separate historical
+analytics panels; the nine-dataset Power BI report is documented below.
 
-The captured tenant currently has **zero stored aviation observations**.
-Integration health is labelled **Not monitored**, and AI features remain marked
-as planned. These portal counters are scoped to the signed-in tenant; they are
-separate from the nine historical datasets available in the Power BI dashboard.
+### All 72 enterprise capabilities
 
-The application uses local signed sessions. Enterprise SSO, MFA and multi-user
-RBAC are not yet implemented. These screenshots do not establish production
-readiness.
+[Open the full capabilities catalog](http://127.0.0.1:13000/workspaces?view=capabilities)
+to browse requirements, intended workflows and acceptance criteria across
+eight workstreams.
 
-Illustrative airport photography shown in the application is credited to
+![DataNexus AI catalog showing all 72 enterprise capabilities, eight workstreams and requirement details](docs/assets/portal/capabilities-72-2026-12-01-14493c2d9262.jpg)
+
+| Workstream | Tracked capabilities |
+|---|---:|
+| Dashboard UI/UX | 12 |
+| Domain integrations | 8 |
+| Historical big data | 10 |
+| Streaming data | 10 |
+| Power BI | 8 |
+| ML / GenAI / Agents | 7 |
+| Security / governance | 9 |
+| Production / reliability | 8 |
+| **Total** | **72** |
+
+The catalog is an interactive **UI/UX prototype and requirements inventory**.
+Its 72 entries are not a claim that 72 production capabilities are implemented.
+The captured release status remains **0 of 16 production approvals**.
+
+### Historical analytics with real local data
+
+The portal's historical panel reads validated local Gold Parquet data. The
+January 2024 taxi selection shows **2,926,979 trips**, **10,714,036.37 miles**
+and **$80,339,725.08 USD in source trip totals** across 31 reporting days.
+These are historical source amounts, not net revenue or a live feed.
+
+![DataNexus AI historical daily analytics with actual January 2024 taxi metrics, date controls and daily trip trend](docs/assets/portal/historical-analytics-2026-12-01-4c6b1185646d.jpg)
+
+<details>
+<summary><strong>Explore sign-in and governance screenshots</strong></summary>
+
+### Current sign-in
+
+The running application's sign-in page retains its aviation imagery. The
+capture uses empty username and password fields.
+
+![Current DataNexus AI sign-in page with aviation imagery and empty credential fields](docs/assets/portal/sign-in-2026-12-01-7cce0469e1fb.jpg)
+
+### Enterprise identity and governance
+
+The Security Center previews role selection, permission inspection and planned
+identity controls. It is explicitly **design only**: choosing a role does not
+change access policy. Enterprise SSO, MFA and multi-user RBAC are not yet
+implemented.
+
+![DataNexus AI Security Center design showing identity, RBAC and pending enterprise security controls](docs/assets/portal/security-studio-2026-12-01-13ae1e6f3b39.jpg)
+
+</details>
+
+Screenshots show the running local application, including its visible
+implementation-status labels. They do not establish production readiness.
+
+Illustrative airport photography shown on sign-in is credited to
 [A2613 (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:A2613-Dubai_Airport-Emirates2.jpg)
 and [Umair Shaikh (CC BY-SA 2.0)](https://commons.wikimedia.org/wiki/File:Dubai_Airport_overview.jpg).
 No airline affiliation is implied.
