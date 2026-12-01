@@ -7,12 +7,15 @@ model Model
 		returnErrorValuesAsNull
 
 annotation __PBI_TimeIntelligenceEnabled = 0
+
 annotation PBI_QueryOrder = ["Datasets","Daily","QualityLegend"]
+
 annotation PBI_ProTooling = ["DevMode"]
 
 ref table Datasets
 ref table Daily
 ref table QualityLegend
+
 
 ref expression DataNexusRoot
 ref expression PowerBIDataRoot

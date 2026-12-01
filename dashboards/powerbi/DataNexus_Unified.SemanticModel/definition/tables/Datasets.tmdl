@@ -3,97 +3,115 @@ table Datasets
 
 	column ID
 		dataType: string
-		sourceColumn: ID
+		lineageTag: a7466c51-ec63-4fbb-a814-fc11ff3a375c
 		summarizeBy: none
+		sourceColumn: ID
 
 	column Dataset
 		dataType: string
-		sourceColumn: Dataset
+		lineageTag: d2ec7880-3910-4e98-908a-4d270bab6cc4
 		summarizeBy: none
+		sourceColumn: Dataset
 
 	column Context
 		dataType: string
-		sourceColumn: Context
+		lineageTag: 6fea0148-4a07-4cd3-9160-c247d5a65904
 		summarizeBy: none
+		sourceColumn: Context
 
 	column QualityNote
 		dataType: string
-		sourceColumn: QualityNote
+		lineageTag: f5ecd10c-7ccf-4c98-83ff-53e2a683c850
 		summarizeBy: none
+		sourceColumn: QualityNote
 
 	column Metric1
 		dataType: string
-		sourceColumn: Metric1
+		lineageTag: 10c86bf5-fcbc-4fcc-94d7-39e0cde00983
 		summarizeBy: none
+		sourceColumn: Metric1
 
 	column Metric2
 		dataType: string
-		sourceColumn: Metric2
+		lineageTag: 2e7487bb-c415-40b6-92da-5a4669e20213
 		summarizeBy: none
+		sourceColumn: Metric2
 
 	column Metric3
 		dataType: string
-		sourceColumn: Metric3
+		lineageTag: 7ce86897-13f7-4cc9-9a06-f8aacd4aa381
 		summarizeBy: none
+		sourceColumn: Metric3
 
 	column Metric4
 		dataType: string
-		sourceColumn: Metric4
+		lineageTag: cd0a88a9-1406-4aac-abbb-f87b8b95ab38
 		summarizeBy: none
+		sourceColumn: Metric4
 
 	column Format1
 		dataType: string
-		sourceColumn: Format1
+		lineageTag: f147f684-9b83-4a25-80c0-138ab561cf42
 		summarizeBy: none
+		sourceColumn: Format1
 
 	column Format2
 		dataType: string
-		sourceColumn: Format2
+		lineageTag: eab9b3ad-e7bf-4bb3-8ef4-8a0f1dc34cbe
 		summarizeBy: none
+		sourceColumn: Format2
 
 	column Format3
 		dataType: string
-		sourceColumn: Format3
+		lineageTag: d7774fdb-7c68-46f5-b15a-ce7c99dbe6f9
 		summarizeBy: none
+		sourceColumn: Format3
 
 	column Format4
 		dataType: string
-		sourceColumn: Format4
+		lineageTag: 140f7618-6699-41d4-bc85-491ac082a979
 		summarizeBy: none
+		sourceColumn: Format4
 
 	column ValueMode
 		dataType: string
-		sourceColumn: ValueMode
+		lineageTag: 364e90aa-2d89-4cc6-9bfc-3106214736d9
 		summarizeBy: none
+		sourceColumn: ValueMode
 
 	column AverageMode
 		dataType: string
-		sourceColumn: AverageMode
+		lineageTag: d72344eb-9360-4b4b-b3a9-15ef20b9db32
 		summarizeBy: none
+		sourceColumn: AverageMode
 
 	column SecondaryMode
 		dataType: string
-		sourceColumn: SecondaryMode
+		lineageTag: a6caa884-1db7-4afd-827c-79f8ef67f9ec
 		summarizeBy: none
+		sourceColumn: SecondaryMode
 
 	column TrendMode
 		dataType: string
-		sourceColumn: TrendMode
+		lineageTag: daeba7e0-5d56-4fbf-bb57-5a4869192a2d
 		summarizeBy: none
+		sourceColumn: TrendMode
 
 	column Coverage
 		dataType: string
-		sourceColumn: Coverage
+		lineageTag: f14a57ca-a73a-47aa-a0a8-c64b0ccbec77
 		summarizeBy: none
+		sourceColumn: Coverage
 
 	partition Datasets = m
 		mode: import
 		source =
-			let
-			    Snapshot = Json.Document(File.Contents(PowerBIDataRoot & "\DataNexus_Unified_Data.json")),
-			    Rows = Table.FromRecords(Snapshot[datasets]),
-			    Typed = Table.TransformColumnTypes(Rows, {{"ID", type text}, {"Dataset", type text}, {"Context", type text}, {"QualityNote", type text}, {"Metric1", type text}, {"Metric2", type text}, {"Metric3", type text}, {"Metric4", type text}, {"Format1", type text}, {"Format2", type text}, {"Format3", type text}, {"Format4", type text}, {"ValueMode", type text}, {"AverageMode", type text}, {"SecondaryMode", type text}, {"TrendMode", type text}, {"Coverage", type text}})
-			in
-			    Typed
+				let
+				    Snapshot = Json.Document(File.Contents(PowerBIDataRoot & "\DataNexus_Unified_Data.json")),
+				    Rows = Table.FromRecords(Snapshot[datasets]),
+				    Typed = Table.TransformColumnTypes(Rows, {{"ID", type text}, {"Dataset", type text}, {"Context", type text}, {"QualityNote", type text}, {"Metric1", type text}, {"Metric2", type text}, {"Metric3", type text}, {"Metric4", type text}, {"Format1", type text}, {"Format2", type text}, {"Format3", type text}, {"Format4", type text}, {"ValueMode", type text}, {"AverageMode", type text}, {"SecondaryMode", type text}, {"TrendMode", type text}, {"Coverage", type text}})
+				in
+				    Typed
 
 	annotation PBI_ResultType = Table
+

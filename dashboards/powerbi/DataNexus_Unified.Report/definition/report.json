@@ -53,7 +53,7 @@
       "items": [
         {
           "name": "DataNexusTheme",
-          "path": "DataNexusTheme.json",
+          "path": "DataNexusTheme",
           "type": "CustomTheme"
         }
       ]

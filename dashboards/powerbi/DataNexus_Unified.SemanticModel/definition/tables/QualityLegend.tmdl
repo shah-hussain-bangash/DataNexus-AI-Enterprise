@@ -3,15 +3,17 @@ table QualityLegend
 
 	column Status
 		dataType: string
-		sourceColumn: Status
+		lineageTag: 22fba70d-b77f-4c40-b291-a172ef426023
 		summarizeBy: none
+		sourceColumn: Status
 
 	partition QualityLegend = m
 		mode: import
 		source =
-			let
-			    Rows = #table(type table [Status = text], {{"Usable"}, {"Flagged"}})
-			in
-			    Rows
+				let
+				    Rows = #table(type table [Status = text], {{"Usable"}, {"Flagged"}})
+				in
+				    Rows
 
 	annotation PBI_ResultType = Table
+
