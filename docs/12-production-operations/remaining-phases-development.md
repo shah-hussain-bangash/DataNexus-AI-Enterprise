@@ -23,13 +23,31 @@ field. The Parquet integration test checks the exported value and both client
 contracts, preventing the old `trip_distance_sum` expectation from returning.
 The underlying Parquet column retains its original name.
 
-### Outstanding foundation work
+### Framework security remediation
 
-The initial npm audit reports one critical and one high dependency finding in
-the existing Next.js/PostCSS dependency tree. Framework remediation requires
-a compatibility-tested upgrade; a passing build alone does not resolve these
-advisories. The audit must remain blocking until remediated, without an ignore
-or severity downgrade. Advisory counts can change as the registry is updated.
+The initial audit found one critical and one high dependency finding in the
+Next.js/PostCSS tree. The portal now pins Next.js **16.4.6**, React/React DOM
+**19.3.1** and matching React type packages. The refreshed lockfile resolves
+PostCSS **8.5.23**. The follow-up npm audit reports **zero known vulnerabilities**
+across all severities as of 1 December 2026. This is a dependency-registry check,
+not a penetration test or a production security certification. Keep the blocking
+audit enabled; the registry can add new advisories later.
+
+The upgrade follows the [official Next.js 16 migration guide](https://nextjs.org/docs/app/guides/upgrading/version-16).
+The portal's catch-all API route awaits its route parameters. The landing-page
+redirect uses the new `proxy.ts` convention, retaining the existing matcher and
+server-side authentication boundary. Type checking first runs `next typegen`
+so generated route declarations exist in a clean checkout. CI and the local
+development Dockerfile use Node.js 24; `package.json` declares the same runtime.
+
+Eight executable Node tests exercise the actual route handlers using the
+installed Next.js request/response implementation. Only upstream fetch is
+replaced with deterministic fixtures. They cover anonymous and unknown-route
+denial, asynchronous nested routes, token forwarding, bounded event queries,
+upstream rejection and cookie clearing, unavailable-service responses, the
+landing redirect and foreign-origin sign-in denial. They use no live credentials.
+
+### Outstanding foundation work
 
 Enterprise identity, environment isolation, supply-chain hardening and security
 review remain open. This increment does not close the entire foundation phase.
@@ -38,7 +56,7 @@ review remain open. This increment does not close the entire foundation phase.
 
 | Phase | Implementation focus | Evidence required before closing |
 |---|---|---|
-| Foundations | Framework remediation, identity boundaries, environment separation and CI security | Clean build and security checks, auth and cross-tenant negative tests, reviewed deployment decisions |
+| Foundations | Identity boundaries, environment separation and CI security | Clean build and security checks, auth and cross-tenant negative tests, reviewed deployment decisions |
 | Reliable data platform | Licensed collectors, durable replay, Bronze/Silver/Gold lineage, query APIs | Genuine source replay, duplicate/restart tests, integrity and reconciliation reports |
 | Analytics and Power BI | Governed semantic model, refresh, RLS and secure embedding | DAX reconciliation, failed-refresh behavior, tenant isolation and authorized export tests |
 | ML | Reproducible baselines, train/evaluate/serve and drift monitoring | Versioned datasets, held-out metrics, baseline comparison and drift exercise |
@@ -57,23 +75,32 @@ until its real acceptance conditions are satisfied.
 
 ## Reproduce the checks
 
-Local validation for this increment: **240 Python tests passed**, including
-the optional Parquet tests with PyArrow 22.0.0; Python compilation, TypeScript
-typecheck and the optimized portal build passed. CSS compatibility warnings
-remain non-fatal. The dependency audit failed with the two findings described
-above. GitHub Actions results must be checked independently after publication.
+Local validation for the upgraded increment: **240 Python tests and eight Node
+route tests passed**, including the optional Parquet tests with PyArrow 22.0.0.
+TypeScript typecheck and the optimized Next.js 16 portal build passed. The npm
+audit passed with zero findings. The initial increment also passed Python
+compilation. GitHub Actions results must be checked independently after publication.
+
+A temporary production-build server on localhost port 13010 was used for browser
+checks: the workspaces overview and sign-in rendered, and selecting All
+Capabilities followed by Power BI displayed its eight capability entries.
+This was a frontend compatibility check. The existing service on port 13000
+was not replaced, and authenticated backend/provider integration was not
+claimed by this check.
 
 ```powershell
 python -m pip install pyarrow==22.0.0
 python -m unittest discover -s tests -v
 python -m compileall -q datanexus apps/api scripts
 cd apps/web
+# Use Node.js 24, matching CI and the portal Dockerfile.
 npm ci --no-audit --no-fund
 npm run lint
+npm run test:routes
 npm run build
 npm audit --audit-level=high
 ```
 
-The build uses no production credentials or provider calls. Browser acceptance,
-live services, container runtime acceptance and cloud deployment are separate
-checks and are not implied by these commands.
+The build uses no production credentials or provider calls. Full browser
+acceptance, live services, container runtime acceptance and cloud deployment
+are separate checks and are not implied by these commands.

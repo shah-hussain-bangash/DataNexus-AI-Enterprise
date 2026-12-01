@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === "/" && !request.cookies.get("datanexus_session")?.value) {
     return NextResponse.redirect(new URL("/sign-in", request.url));
   }
