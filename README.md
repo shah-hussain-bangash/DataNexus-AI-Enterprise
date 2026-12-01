@@ -10,16 +10,18 @@ Build a secure, reproducible, cloud-native platform for real-time and batch data
 <!-- datanexus-portal-gallery:start -->
 ## DataNexus AI sign-in and portal
 
-**Current local application screenshots — 1 December 2026.** These images show
-the running DataNexus AI application, alongside the separate Power BI report
-documented below.
+**Fresh screenshots from the confirmed local pages — 1 December 2026.**
+Sign-in was captured from `http://127.0.0.1:13000/sign-in`; the portal was
+captured from `http://127.0.0.1:13000/` after its data finished loading.
+These images show the running DataNexus AI application, alongside the separate
+Power BI report documented below.
 
 ### Sign-in
 
 The current sign-in page provides access to the local aviation intelligence
 workspace. The screenshot has empty username and password fields.
 
-![Latest DataNexus AI sign-in page with aviation imagery and empty sign-in fields](docs/assets/portal/sign-in-latest.jpg)
+![Latest DataNexus AI sign-in page with aviation imagery and empty sign-in fields](docs/assets/portal/sign-in-2026-12-01-7cce0469e1fb.jpg)
 
 ### Portal overview
 
@@ -27,7 +29,7 @@ The current Command Overview includes workspace navigation, aviation event
 counts, aircraft positions, source observations, data-quality information and
 integration status.
 
-![Latest DataNexus AI portal Command Overview with aviation workspace navigation, event cards, aircraft map, integrations and pipeline status](docs/assets/portal/portal-overview-latest.jpg)
+![Latest DataNexus AI portal Command Overview with aviation workspace navigation, event cards, aircraft map, integrations and pipeline status](docs/assets/portal/portal-overview-2026-12-01-dbb44248bfaa.jpg)
 
 The captured tenant currently has **zero stored aviation observations**.
 Integration health is labelled **Not monitored**, and AI features remain marked
