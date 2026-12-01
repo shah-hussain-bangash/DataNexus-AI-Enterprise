@@ -9,5 +9,6 @@
 *.env
 *.log
 DataNexus_Overview_Data.json
+DataNexus_Unified_Data.json
 reporting_preview.json
 sync-status.json

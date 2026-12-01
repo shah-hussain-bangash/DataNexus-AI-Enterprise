@@ -1,0 +1,17 @@
+table QualityLegend
+	lineageTag: ad5db5e0-6a02-484d-aaeb-5207599da0a6
+
+	column Status
+		dataType: string
+		sourceColumn: Status
+		summarizeBy: none
+
+	partition QualityLegend = m
+		mode: import
+		source =
+			let
+			    Rows = #table(type table [Status = text], {{"Usable"}, {"Flagged"}})
+			in
+			    Rows
+
+	annotation PBI_ResultType = Table

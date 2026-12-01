@@ -1,0 +1,207 @@
+table Daily
+	lineageTag: 73df9681-58e4-4c87-8f66-5f1cc65e5ff3
+
+	column DatasetID
+		dataType: string
+		sourceColumn: DatasetID
+		summarizeBy: none
+
+	column Date
+		dataType: dateTime
+		sourceColumn: Date
+		summarizeBy: none
+		formatString: dd MMM yyyy
+
+	column Region
+		dataType: string
+		sourceColumn: Region
+		summarizeBy: none
+
+	column Day
+		sortByColumn: DayOrder
+		dataType: string
+		sourceColumn: Day
+		summarizeBy: none
+
+	column DayOrder
+		dataType: int64
+		sourceColumn: DayOrder
+		summarizeBy: sum
+
+	column Activity
+		dataType: double
+		sourceColumn: Activity
+		summarizeBy: sum
+		formatString: #,0.00
+
+	column ValueTotal
+		dataType: double
+		sourceColumn: ValueTotal
+		summarizeBy: sum
+		formatString: #,0.00
+
+	column ValueWeight
+		dataType: double
+		sourceColumn: ValueWeight
+		summarizeBy: sum
+		formatString: #,0.00
+
+	column AverageTotal
+		dataType: double
+		sourceColumn: AverageTotal
+		summarizeBy: sum
+		formatString: #,0.00
+
+	column AverageWeight
+		dataType: double
+		sourceColumn: AverageWeight
+		summarizeBy: sum
+		formatString: #,0.00
+
+	column Secondary
+		dataType: double
+		sourceColumn: Secondary
+		summarizeBy: sum
+		formatString: #,0.00
+
+	column Peak
+		dataType: double
+		sourceColumn: Peak
+		summarizeBy: sum
+		formatString: #,0.00
+
+	column Good
+		dataType: double
+		sourceColumn: Good
+		summarizeBy: sum
+		formatString: #,0.00
+
+	column Bad
+		dataType: double
+		sourceColumn: Bad
+		summarizeBy: sum
+		formatString: #,0.00
+
+	measure 'Activity Total' = SUM(Daily[Activity])
+		formatString: #,0
+		displayFolder: Dashboard
+
+	measure 'Value' = IF(SELECTEDVALUE(Datasets[ValueMode]) = "mean", DIVIDE(SUM(Daily[ValueTotal]), SUM(Daily[ValueWeight])), SUM(Daily[ValueTotal]))
+		formatString: #,0.00
+		displayFolder: Dashboard
+
+	measure 'Average' = IF(SELECTEDVALUE(Datasets[AverageMode]) = "max", MAX(Daily[Peak]), DIVIDE(SUM(Daily[AverageTotal]), SUM(Daily[AverageWeight])))
+		formatString: #,0.00
+		displayFolder: Dashboard
+
+	measure 'Secondary Value' = SWITCH(SELECTEDVALUE(Datasets[SecondaryMode]), "days", DISTINCTCOUNT(Daily[Date]), "max", MAX(Daily[Peak]), SUM(Daily[Secondary]))
+		formatString: #,0.00
+		displayFolder: Dashboard
+
+	measure 'Quality' = DIVIDE(SUM(Daily[Good]), SUM(Daily[Good])+SUM(Daily[Bad]))
+		formatString: 0.00%
+		displayFolder: Dashboard
+
+	measure 'Trend' = IF(SELECTEDVALUE(Datasets[TrendMode]) = "value", [Value], [Activity Total])
+		formatString: #,0.00
+		displayFolder: Dashboard
+
+	measure 'Weekday Metric' = IF(SELECTEDVALUE(Datasets[TrendMode]) = "value", [Value], DIVIDE([Activity Total], DISTINCTCOUNT(Daily[Date])))
+		formatString: #,0.00
+		displayFolder: Dashboard
+
+	measure 'Dataset Context' = SELECTEDVALUE(Datasets[Context], "Choose one dataset")
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Coverage Caption' = "Available: " & SELECTEDVALUE(Datasets[Coverage]) & "  |  Clear date / region filters before switching sources if needed."
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Quality Caption' = SELECTEDVALUE(Datasets[QualityNote])
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Trend Title' = IF(SELECTEDVALUE(Datasets[TrendMode]) = "value", "Daily trend | " & SELECTEDVALUE(Datasets[Metric2]), "Daily trend | " & SELECTEDVALUE(Datasets[Metric1]))
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Value Title' = "Daily analysis | " & SELECTEDVALUE(Datasets[Metric2])
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Weekday Title' = "Weekday pattern | " & IF(SELECTEDVALUE(Datasets[TrendMode]) = "value", SELECTEDVALUE(Datasets[Metric2]), "daily average")
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Table Caption' = "DETAIL: Activity = " & SELECTEDVALUE(Datasets[Metric1]) & " | Value = " & SELECTEDVALUE(Datasets[Metric2]) & " | Average = " & SELECTEDVALUE(Datasets[Metric3]) & " | Secondary = " & SELECTEDVALUE(Datasets[Metric4])
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Label 1' = SELECTEDVALUE(Datasets[Metric1])
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'KPI 1' = VAR n = [Activity Total] VAR f = SELECTEDVALUE(Datasets[Format1], "#,0.00") VAR prefix = IF(CONTAINSSTRING(f, "AED"), "AED ", IF(CONTAINSSTRING(f, "$"), "$", "")) RETURN IF(ISBLANK(n), "--", SWITCH(TRUE(), ABS(n)>=1000000000, prefix & FORMAT(n/1000000000,"0.00") & "B", ABS(n)>=1000000, prefix & FORMAT(n/1000000,"0.00") & "M", ABS(n)>=10000, prefix & FORMAT(n/1000,"0.0") & "K", FORMAT(n,f)))
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Detail 1' = IF(NOT ISBLANK([Activity Total]), FORMAT([Activity Total], SELECTEDVALUE(Datasets[Format1], "#,0.00")))
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Label 2' = SELECTEDVALUE(Datasets[Metric2])
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'KPI 2' = VAR n = [Value] VAR f = SELECTEDVALUE(Datasets[Format2], "#,0.00") VAR prefix = IF(CONTAINSSTRING(f, "AED"), "AED ", IF(CONTAINSSTRING(f, "$"), "$", "")) RETURN IF(ISBLANK(n), "--", SWITCH(TRUE(), ABS(n)>=1000000000, prefix & FORMAT(n/1000000000,"0.00") & "B", ABS(n)>=1000000, prefix & FORMAT(n/1000000,"0.00") & "M", ABS(n)>=10000, prefix & FORMAT(n/1000,"0.0") & "K", FORMAT(n,f)))
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Detail 2' = IF(NOT ISBLANK([Value]), FORMAT([Value], SELECTEDVALUE(Datasets[Format2], "#,0.00")))
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Label 3' = SELECTEDVALUE(Datasets[Metric3])
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'KPI 3' = VAR n = [Average] VAR f = SELECTEDVALUE(Datasets[Format3], "#,0.00") VAR prefix = IF(CONTAINSSTRING(f, "AED"), "AED ", IF(CONTAINSSTRING(f, "$"), "$", "")) RETURN IF(ISBLANK(n), "--", SWITCH(TRUE(), ABS(n)>=1000000000, prefix & FORMAT(n/1000000000,"0.00") & "B", ABS(n)>=1000000, prefix & FORMAT(n/1000000,"0.00") & "M", ABS(n)>=10000, prefix & FORMAT(n/1000,"0.0") & "K", FORMAT(n,f)))
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Detail 3' = IF(NOT ISBLANK([Average]), FORMAT([Average], SELECTEDVALUE(Datasets[Format3], "#,0.00")))
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Label 4' = SELECTEDVALUE(Datasets[Metric4])
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'KPI 4' = VAR n = [Secondary Value] VAR f = SELECTEDVALUE(Datasets[Format4], "#,0.00") VAR prefix = IF(CONTAINSSTRING(f, "AED"), "AED ", IF(CONTAINSSTRING(f, "$"), "$", "")) RETURN IF(ISBLANK(n), "--", SWITCH(TRUE(), ABS(n)>=1000000000, prefix & FORMAT(n/1000000000,"0.00") & "B", ABS(n)>=1000000, prefix & FORMAT(n/1000000,"0.00") & "M", ABS(n)>=10000, prefix & FORMAT(n/1000,"0.0") & "K", FORMAT(n,f)))
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Detail 4' = IF(NOT ISBLANK([Secondary Value]), FORMAT([Secondary Value], SELECTEDVALUE(Datasets[Format4], "#,0.00")))
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Quality Text' = IF(ISBLANK([Quality]), "--", FORMAT([Quality], "0.00%"))
+		formatString: @
+		displayFolder: Dashboard
+
+	measure 'Donut Count' = SWITCH(SELECTEDVALUE(QualityLegend[Status]), "Usable", SUM(Daily[Good]), "Flagged", SUM(Daily[Bad]))
+		formatString: #,0
+		displayFolder: Dashboard
+
+	partition Daily = m
+		mode: import
+		source =
+			let
+			    Snapshot = Json.Document(File.Contents(PowerBIDataRoot & "\DataNexus_Unified_Data.json")),
+			    Rows = Table.FromRecords(Snapshot[daily]),
+			    Typed = Table.TransformColumnTypes(Rows, {{"DatasetID", type text}, {"Date", type date}, {"Region", type text}, {"Day", type text}, {"DayOrder", Int64.Type}, {"Activity", type number}, {"ValueTotal", type number}, {"ValueWeight", type number}, {"AverageTotal", type number}, {"AverageWeight", type number}, {"Secondary", type number}, {"Peak", type number}, {"Good", type number}, {"Bad", type number}})
+			in
+			    Typed
+
+	annotation PBI_ResultType = Table

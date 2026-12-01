@@ -5,47 +5,51 @@ from pathlib import Path
 
 URL='https://github.com/shah-hussain-bangash/DataNexus-AI-Enterprise.git'
 PREFIX='dashboards/powerbi'
-NAME='DataNexus_EndToEnd'
+NAME='DataNexus_Unified'
 REPO_ID='shah-hussain-bangash/DataNexus-AI-Enterprise'
 IGNORED={'.pbi','.git','node_modules','__pycache__'}
-README='''# DataNexus Power BI overview
+README='''# DataNexus AI - one-page Power BI dashboard
 
-Six-page editable Power BI project: platform overview, sources and telemetry,
-pipeline assurance, taxi executive view, daily performance, and taxi quality.
+Open `DataNexus_Unified.pbip` in Power BI Desktop. The single dataset dropdown
+updates all five KPI cards, weekday pattern, daily trend, daily value chart,
+record quality donut, and daily analysis table on the same page.
+Date and region slicers refine the selected source. Clear them before switching
+between sources with different time or geography coverage.
 
-Open `DataNexus_EndToEnd.pbip` in Power BI Desktop. Set the `DataNexusRoot` and
-`PowerBIDataRoot` Power Query parameters to your local folders, then refresh.
-DataNexusRoot defaults to `C:\\DataNexus-AI-Enterprise`. PowerBIDataRoot defaults
-to `C:\\DataNexus-PowerBI-Local`. Neither folder nor any imported data is uploaded.
+## Connected local historical datasets
 
-The taxi queries use the repository's local January 2024 reporting snapshot.
-Run `Update_DataNexus_Overview.py --repo <local-repository> --output
-<PowerBIDataRoot>/DataNexus_Overview_Data.json` before refreshing platform evidence.
-Existing validated taxi artifacts are prerequisites. The exporter is read-only.
+NYC Taxi, MTA ridership, aviation stored sample, NOAA weather, NOAA coastal
+water, USGS river flow, USGS seismic events, EIA energy demand, and Dubai
+property aggregates. Metrics and units change with the selected source.
+The aviation data is a sample. Dubai property provenance and license are
+unverified. Numeric completeness does not imply production approval.
+EIA coverage contains 162 observed hours, not a complete 168-hour week.
 
-## Save-to-GitHub on the authoring computer
+## Load data
 
-Save changes in the `.pbip` project, not the separate `.pbix` snapshot.
-`PowerBI_GitHub_Sync.py --source <authoring-folder> --state <local-state-folder>
---watch` waits for a stable save, copies only allowlisted project definitions,
-replaces computer-specific data paths with parameters, then commits and pushes
-this folder through an isolated checkout using existing Git credentials.
+Set PowerBIDataRoot to your local Power BI folder using Transform data > Edit
+parameters. Install pyarrow in your Python environment. Run:
 
-The watcher never stages other DataNexus changes, uploads credentials or data,
-or force-pushes. Authentication/network/conflict failures retain pending changes
-and are recorded in the local sync status. Start it again after resolving errors.
-Automatic uploads require the authoring computer to be running and online.
+```text
+python Update_DataNexus_Unified.py --repo <local-DataNexus-repository> --output <PowerBIDataRoot>/DataNexus_Unified_Data.json
+```
 
-## Deliberately local
+The exporter reads existing local artifacts under data/dev. It never fetches
+provider data or writes to those artifacts. Then use Home > Refresh in Power BI.
+The teal Home > Refresh label on the report is a reminder; it is not an
+in-report refresh action. Dataset selection filters imported data immediately.
 
-PBIX/PBIT files, `.pbi` caches, local settings, JSON evidence snapshots, CSV,
-SQLite and Parquet data, credentials and logs are excluded. This source project
-can open without its data cache; refresh requires your local datasets.
+## Save dashboard work to GitHub
 
-Stored MTA observations and the aviation sample are historical evidence.
-Planned sources and unverified runtime services are labelled. Reporting integrity
-does not imply production approval. No live provider collection or cloud Power BI
-publication is configured by this folder.
+Edit and save this PBIP project. The authoring computer's dashboard-only watcher
+waits for a stable save, sanitizes machine-specific paths, and pushes project
+source to this folder using existing Git credentials. Automatic uploads require
+the computer to be running and online. Unrelated repository changes are never
+staged, and force-push is never used.
+
+PBIX files, imported data, local JSON aggregates, Parquet, SQLite, caches,
+credentials, and logs remain local. This is editable report source, not a live
+Power BI Service deployment. Refresh requires the corresponding local artifacts.
 '''
 IGNORE='''**/.pbi/
 *.pbix
@@ -58,6 +62,7 @@ IGNORE='''**/.pbi/
 *.env
 *.log
 DataNexus_Overview_Data.json
+DataNexus_Unified_Data.json
 reporting_preview.json
 sync-status.json
 '''
@@ -65,7 +70,7 @@ sync-status.json
 def prepare(source):
     files={}
     entry=source/(NAME+'.pbip')
-    if not entry.is_file():raise ValueError('Save the DataNexus_EndToEnd PBIP project first')
+    if not entry.is_file():raise ValueError('Save the DataNexus_Unified PBIP project first')
     candidates=[entry]
     for suffix in ('.Report','.SemanticModel'):
         folder=source/(NAME+suffix)
@@ -104,7 +109,7 @@ expression PowerBIDataRoot = "C:\\DataNexus-PowerBI-Local" meta [IsParameterQuer
     model=NAME+'.SemanticModel/definition/model.tmdl'
     files[model]+='\nref expression DataNexusRoot\nref expression PowerBIDataRoot\n'
     files['README.md']=README;files['.gitignore']=IGNORE
-    files['Update_DataNexus_Overview.py']=(source/'Update_DataNexus_Overview.py').read_text(encoding='utf-8')
+    files['Update_DataNexus_Unified.py']=(source/'Update_DataNexus_Unified.py').read_text(encoding='utf-8')
     files['PowerBI_GitHub_Sync.py']=Path(__file__).read_text(encoding='utf-8')
     return files
 

@@ -1,0 +1,99 @@
+table Datasets
+	lineageTag: 8d30db4e-9b0d-47ef-82ff-04db993e6471
+
+	column ID
+		dataType: string
+		sourceColumn: ID
+		summarizeBy: none
+
+	column Dataset
+		dataType: string
+		sourceColumn: Dataset
+		summarizeBy: none
+
+	column Context
+		dataType: string
+		sourceColumn: Context
+		summarizeBy: none
+
+	column QualityNote
+		dataType: string
+		sourceColumn: QualityNote
+		summarizeBy: none
+
+	column Metric1
+		dataType: string
+		sourceColumn: Metric1
+		summarizeBy: none
+
+	column Metric2
+		dataType: string
+		sourceColumn: Metric2
+		summarizeBy: none
+
+	column Metric3
+		dataType: string
+		sourceColumn: Metric3
+		summarizeBy: none
+
+	column Metric4
+		dataType: string
+		sourceColumn: Metric4
+		summarizeBy: none
+
+	column Format1
+		dataType: string
+		sourceColumn: Format1
+		summarizeBy: none
+
+	column Format2
+		dataType: string
+		sourceColumn: Format2
+		summarizeBy: none
+
+	column Format3
+		dataType: string
+		sourceColumn: Format3
+		summarizeBy: none
+
+	column Format4
+		dataType: string
+		sourceColumn: Format4
+		summarizeBy: none
+
+	column ValueMode
+		dataType: string
+		sourceColumn: ValueMode
+		summarizeBy: none
+
+	column AverageMode
+		dataType: string
+		sourceColumn: AverageMode
+		summarizeBy: none
+
+	column SecondaryMode
+		dataType: string
+		sourceColumn: SecondaryMode
+		summarizeBy: none
+
+	column TrendMode
+		dataType: string
+		sourceColumn: TrendMode
+		summarizeBy: none
+
+	column Coverage
+		dataType: string
+		sourceColumn: Coverage
+		summarizeBy: none
+
+	partition Datasets = m
+		mode: import
+		source =
+			let
+			    Snapshot = Json.Document(File.Contents(PowerBIDataRoot & "\DataNexus_Unified_Data.json")),
+			    Rows = Table.FromRecords(Snapshot[datasets]),
+			    Typed = Table.TransformColumnTypes(Rows, {{"ID", type text}, {"Dataset", type text}, {"Context", type text}, {"QualityNote", type text}, {"Metric1", type text}, {"Metric2", type text}, {"Metric3", type text}, {"Metric4", type text}, {"Format1", type text}, {"Format2", type text}, {"Format3", type text}, {"Format4", type text}, {"ValueMode", type text}, {"AverageMode", type text}, {"SecondaryMode", type text}, {"TrendMode", type text}, {"Coverage", type text}})
+			in
+			    Typed
+
+	annotation PBI_ResultType = Table
