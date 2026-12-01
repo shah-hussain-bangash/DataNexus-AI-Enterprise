@@ -46,7 +46,7 @@
 .dn-entry-intro { grid-column: 1; }
 .dn-entry-intro h1 {
   margin: 0;
-  font: 800 clamp(37px, 5.4vw, 83px) / .98 Manrope, Inter, "Segoe UI", sans-serif;
+  font: 800 clamp(36px, 4.8vw, 74px) / .98 Manrope, Inter, "Segoe UI", sans-serif;
   letter-spacing: -.075em;
 }
 .dn-entry-intro h1 span { display: inline-block; }
@@ -56,7 +56,7 @@
   color: var(--entry-accent);
 }
 .dn-entry-intro p {
-  max-width: 51ch;
+  max-width: 60ch;
   margin: 16px 0 0;
   color: var(--entry-muted);
   font-size: clamp(15px, 1.2vw, 17px);
@@ -129,7 +129,7 @@
 .dn-entry-access h2 {
   margin: 16px 0 7px;
   color: var(--entry-text);
-  font: 800 clamp(26px, 3vw, 41px) / 1.07 Manrope, Inter, "Segoe UI", sans-serif;
+  font: 800 clamp(26px, 2.6vw, 38px) / 1.07 Manrope, Inter, "Segoe UI", sans-serif;
   letter-spacing: -.055em;
 }
 .dn-entry-access p { margin: 0; color: var(--entry-muted); font-size: .9rem; line-height: 1.55; }
