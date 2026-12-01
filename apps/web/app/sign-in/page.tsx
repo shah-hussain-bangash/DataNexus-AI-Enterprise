@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   Activity, ArrowRight, Building2, CloudSun, Droplets, Eye, EyeOff,
   Layers3, LockKeyhole, Plane, TrainFront, Waves, Zap,
@@ -26,8 +26,6 @@ export default function SignIn() {
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState<"demo" | "account" | null>(null);
   const [error, setError] = useState("");
-  const accountRef = useRef<HTMLDetailsElement>(null);
-  const usernameRef = useRef<HTMLInputElement>(null);
 
   async function signIn(mode: "demo" | "account") {
     if (pending) return;
@@ -66,19 +64,10 @@ export default function SignIn() {
     void signIn("account");
   }
 
-  function useDemoCredentials() {
-    if (accountRef.current) accountRef.current.open = true;
-    setUsername(demoCredentials.username);
-    setPassword(demoCredentials.password);
-    setVisible(false);
-    setError("");
-    usernameRef.current?.focus();
-  }
-
   const form = (
     <form className="dn-entry-form" onSubmit={submit} aria-busy={pending === "account"}>
       <label htmlFor="entry-username">Username</label>
-      <input id="entry-username" name="username" ref={usernameRef} value={username}
+      <input id="entry-username" name="username" value={username}
         autoComplete="username" autoCapitalize="none" spellCheck={false}
         placeholder="Enter your username" required onChange={event => setUsername(event.target.value)} />
       <label htmlFor="entry-password">Password</label>
@@ -126,30 +115,27 @@ export default function SignIn() {
       <section className="dn-entry-access" aria-labelledby="entry-signin-title">
         <div className="dn-entry-access-header">
           <span className="dn-entry-lock" aria-hidden="true"><LockKeyhole size={20} strokeWidth={1.8} /></span>
-          <h2 id="entry-signin-title">{hostedDemo ? "Explore DataNexus" : "Sign in to DataNexus"}</h2>
-          <p>{hostedDemo ? "Start with the portfolio demo or sign in with your own account." : "Access your enterprise workspace."}</p>
+          <h2 id="entry-signin-title">Sign in to DataNexus</h2>
+          <p>Access your enterprise workspace.</p>
         </div>
 
+        {form}
+
         {hostedDemo ? (
-          <>
+          <aside className="dn-entry-demo" aria-labelledby="entry-demo-title">
+            <h3 id="entry-demo-title">Public demo</h3>
+            <p>Read-only workspace with synthetic data.</p>
+            <dl>
+              <div><dt>Username</dt><dd><code>{demoCredentials.username}</code></dd></div>
+              <div><dt>Password</dt><dd><code>{demoCredentials.password}</code></dd></div>
+            </dl>
             <button className="dn-entry-launch" type="button" disabled={Boolean(pending)}
               onClick={() => void signIn("demo")}>
-              {pending === "demo" ? "Opening demo…" : "Launch live demo"} <ArrowRight size={19} aria-hidden="true" />
+              {pending === "demo" ? "Opening demo…" : "Launch live demo"} <ArrowRight size={17} aria-hidden="true" />
             </button>
-            <p className="dn-entry-demo-scope">Read-only workspace · Synthetic data</p>
-            <details className="dn-entry-account" ref={accountRef}>
-              <summary>Sign in with an account</summary>
-              {form}
-              <button className="dn-entry-fill" type="button" onClick={useDemoCredentials} disabled={Boolean(pending)}>
-                Use demo credentials
-              </button>
-            </details>
-          </>
+          </aside>
         ) : (
-          <>
-            {form}
-            <p className="dn-entry-local-help">To configure local access, run <code>python scripts/create_portal_env.py</code> from the project directory.</p>
-          </>
+          <p className="dn-entry-local-help">To configure local access, run <code>python scripts/create_portal_env.py</code> from the project directory.</p>
         )}
         {error && <p className="dn-entry-error" role="alert">{error}</p>}
       </section>
