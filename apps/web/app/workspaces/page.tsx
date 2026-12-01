@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import {useEffect,useState} from "react";
-import {Activity,Building2,CloudSun,Database,Droplets,FileBarChart,Gauge,Layers3,MapPin,Menu,Plane,Radio,Search,ShieldCheck,Sparkles,TrainFront,Waves,Zap} from "lucide-react";
+import {Activity,Bell,Building2,CloudSun,Database,Droplets,FileBarChart,Gauge,Layers3,MapPin,Menu,Plane,Radio,Search,ShieldCheck,Sparkles,TrainFront,Waves,Zap} from "lucide-react";
 import "./workspaces.css";
 import "./studio.css";
 import "./finishing.css";
