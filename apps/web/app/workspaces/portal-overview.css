@@ -188,6 +188,10 @@
 @media (max-width: 1180px) {
   .nx-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 950px) {
+  .nx-sidebar { visibility: hidden; }
+  .nx-sidebar.open { visibility: visible; }
+}
 @media (max-width: 650px) {
   .nx-home-hero { display: block; min-height: 0; }
   .nx-home-demo { position: static; width: fit-content; margin-top: 10px; }

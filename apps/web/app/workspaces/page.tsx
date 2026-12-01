@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import {useEffect,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import {Activity,Bell,Building2,CloudSun,Database,Droplets,FileBarChart,Gauge,Layers3,MapPin,Menu,Plane,Radio,Search,ShieldCheck,Sparkles,TrainFront,Waves,Zap} from "lucide-react";
 import "./workspaces.css";
 import "./studio.css";
@@ -42,6 +42,24 @@ export default function Workspaces(){
 const [domain,setDomain]=useState<Id>("mobility"),[mode,setMode]=useState<Mode>("overview"),[report,setReport]=useState(0),[station,setStation]=useState("Sample station"),[period,setPeriod]=useState("2025 Q4"),[region,setRegion]=useState("All regions"),[search,setSearch]=useState(""),[stale,setStale]=useState(false),[mobile,setMobile]=useState(false),[previewState,setPreviewState]=useState<PreviewState>("ready");
 useEffect(()=>{const p=new URLSearchParams(location.search),d=p.get("domain"),m=p.get("view"),s=p.get("station");if(domains.some(x=>x.id===d))setDomain(d as Id);if(modes.some(x=>x[0]===m))setMode(m as Mode);if(s)setStation(s.slice(0,80));const per=p.get("period"),reg=p.get("region");if(per&&["2025 Q4","2025 Q3","2024"].includes(per))setPeriod(per);if(reg&&["All regions","NYC","US","Dubai","Global"].includes(reg))setRegion(reg)},[]);
 const [signOutError, setSignOutError] = useState("");
+const menuTrigger = useRef<HTMLButtonElement>(null);
+const menuClose = useRef<HTMLButtonElement>(null);
+const closeMenu = useCallback(() => {
+  setMobile(false);
+  menuTrigger.current?.focus();
+}, []);
+
+useEffect(() => {
+  if (!mobile) return;
+  menuClose.current?.focus();
+  function handleEscape(event: KeyboardEvent) {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    event.preventDefault();
+    closeMenu();
+  }
+  document.addEventListener("keydown", handleEscape);
+  return () => document.removeEventListener("keydown", handleEscape);
+}, [mobile, closeMenu]);
 const data=domains.find(x=>x.id===domain)!;
 const activeLabel = modes.find(([id]) => id === mode)?.[1];
 async function signOut() {
@@ -54,13 +72,13 @@ async function signOut() {
     setSignOutError("Could not sign out. Please try again.");
   }
 }
-const navigate=(id:Id,view:Mode)=>{setDomain(id);setMode(view);setMobile(false);const u=new URL(location.href);u.searchParams.set("domain",id);u.searchParams.set("view",view);history.replaceState(null,"",u);window.scrollTo(0,0)};
+const navigate=(id:Id,view:Mode)=>{setDomain(id);setMode(view);if(mobile)closeMenu();const u=new URL(location.href);u.searchParams.set("domain",id);u.searchParams.set("view",view);history.replaceState(null,"",u);window.scrollTo(0,0)};
 const updateQuery=(key:string,value:string)=>{const u=new URL(location.href);u.searchParams.set(key,value);history.replaceState(null,"",u)};
 const changeStation=(s:string)=>{setStation(s);const u=new URL(location.href);u.searchParams.set("station",s);history.replaceState(null,"",u)};
 const fields=[["Historical source",data.historical],["Latest upstream",data.latest],["Region",region],["Reference period",period],["Approved snapshot","—"],["Provider timestamp","—"],["Last successful fetch","—"]];
-return <div className="nx-shell">{mobile&&<button className="nx-backdrop" onClick={()=>setMobile(false)} aria-label="Close menu"/>}<aside className={"nx-sidebar "+(mobile?"open":"")}><div className="nx-brand"><Image src="/images/datanexus-nexus-mark.webp" width={33} height={33} alt="" unoptimized /> <div>DataNexus<strong>AI Enterprise</strong></div><button className="nx-sidebar-close" type="button" onClick={()=>setMobile(false)} aria-label="Close navigation menu">×</button></div><nav aria-label="Workspace home" className="nx-home-nav">
+return <div className="nx-shell">{mobile&&<button type="button" className="nx-backdrop" onClick={closeMenu} tabIndex={-1} aria-hidden="true"/>}<aside id="nx-workspace-navigation" className={"nx-sidebar "+(mobile?"open":"")}><div className="nx-brand"><Image src="/images/datanexus-nexus-mark.webp" width={33} height={33} alt="" unoptimized /> <div>DataNexus<strong>AI Enterprise</strong></div><button className="nx-sidebar-close" type="button" ref={menuClose} onClick={closeMenu} aria-label="Close navigation menu">×</button></div><nav aria-label="Workspace home" className="nx-home-nav">
 <button type="button" className={mode==="overview"?"active":""} aria-current={mode==="overview"?"page":undefined} onClick={()=>navigate(domain,"overview")}><Layers3 size={17}/> Overview</button>
-</nav><small>DATA WORKSPACES</small><nav>{domains.filter(x=>(x.name+x.historical+x.latest).toLowerCase().includes(search.toLowerCase())).map(x=><button key={x.id} className={domain===x.id&&["historical","live","station"].includes(mode)?"active":""} onClick={()=>navigate(x.id,"historical")}><x.icon size={17}/>{x.name}</button>)}</nav><small>REPORTING & GOVERNANCE</small><nav>{modes.filter(x=>["explore","catalog","alerts","account","health","reports","roadmap","capabilities","powerbi-studio","ai-studio","security-studio","operations-studio","experience","implementation"].includes(x[0])).map(([id,label,Icon])=><button key={id} className={mode===id?"active":""} onClick={()=>navigate(domain,id)}><Icon size={17}/>{label}</button>)}</nav><div className="nx-side-bottom"><Link href={aviationUrl}><Plane size={16}/> Aviation</Link><Link href="/dubai-property"><Building2 size={16}/> Dubai Property UI</Link></div></aside><main className="nx-main"><header className="nx-top"><button className="nx-mobile" onClick={()=>setMobile(true)} aria-label="Open menu"><Menu size={20}/></button><span className="nx-top-breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>{activeLabel}</strong></span>
+</nav><small>DATA WORKSPACES</small><nav>{domains.filter(x=>(x.name+x.historical+x.latest).toLowerCase().includes(search.toLowerCase())).map(x=><button key={x.id} className={domain===x.id&&["historical","live","station"].includes(mode)?"active":""} onClick={()=>navigate(x.id,"historical")}><x.icon size={17}/>{x.name}</button>)}</nav><small>REPORTING & GOVERNANCE</small><nav>{modes.filter(x=>["explore","catalog","alerts","account","health","reports","roadmap","capabilities","powerbi-studio","ai-studio","security-studio","operations-studio","experience","implementation"].includes(x[0])).map(([id,label,Icon])=><button key={id} className={mode===id?"active":""} onClick={()=>navigate(domain,id)}><Icon size={17}/>{label}</button>)}</nav><div className="nx-side-bottom"><Link href={aviationUrl}><Plane size={16}/> Aviation</Link><Link href="/dubai-property"><Building2 size={16}/> Dubai Property UI</Link></div></aside><main className="nx-main"><header className="nx-top"><button type="button" className="nx-mobile" ref={menuTrigger} onClick={()=>setMobile(true)} aria-label="Open menu" aria-expanded={mobile} aria-controls="nx-workspace-navigation"><Menu size={20}/></button><span className="nx-top-breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>{activeLabel}</strong></span>
 <div className="nx-top-session">{hostedDemo && <span>Hosted demo</span>}<button type="button" onClick={() => void signOut()}>Sign out</button></div></header><div className="nx-content">
 {signOutError && <p className="nx-session-error" role="alert">{signOutError}</p>}
 {mode==="overview" ? <PortalOverview domains={domains} aviationUrl={aviationUrl} hostedDemo={hostedDemo}
