@@ -375,6 +375,7 @@ def main():
     p.add_argument('--river-recent-dir', type=Path, help='Override the directory of stored USGS instantaneous streamflow observations.')
     p.add_argument('--energy-recent-dir', type=Path, help='Override the directory of stored recent EIA data.')
     args = p.parse_args()
+    repo = args.repo.resolve()
     try:
         options = {'usgs_recent_dir': args.usgs_recent_dir.resolve()} if args.usgs_recent_dir else {}
         if args.nws_recent_dir:
@@ -385,7 +386,13 @@ def main():
             options['river_recent_dir'] = args.river_recent_dir.resolve()
         if args.energy_recent_dir:
             options['energy_recent_dir'] = args.energy_recent_dir.resolve()
-        payload = collect(args.repo.resolve(), require_chart_inputs=args.require_chart_inputs, **options)
+        payload = collect(repo, require_chart_inputs=args.require_chart_inputs, **options)
+    except FileNotFoundError as exc:
+        missing = Path(exc.filename) if exc.filename else None
+        if missing is not None and missing.is_relative_to(repo):
+            missing = missing.relative_to(repo)
+        p.exit(1, f"Overview export rejected: missing local input {missing or exc}. "
+                  "See dashboards/powerbi/README.md for the required local data.\n")
     except ValueError as exc:
         p.exit(1, f"Overview export rejected: {exc}\n")
     args.output.parent.mkdir(parents=True, exist_ok=True)

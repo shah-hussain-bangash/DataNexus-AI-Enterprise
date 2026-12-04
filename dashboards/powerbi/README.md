@@ -4,10 +4,12 @@
 
 Open [DataNexus_Interactive_Dashboard.pbip](DataNexus_Interactive_Dashboard.pbip) in Power BI Desktop for the verified single-page overview with nine selectable reports, eight data domains, and a recent source readings table. The report uses local imports.
 
-Set `DataNexusRoot` to your checkout and `PowerBIDataRoot` to a local export directory using **Transform data > Edit parameters**. Generate the overview from existing validated artifacts and select **Home > Refresh**.
+Set `DataNexusRoot` to your checkout and `PowerBIDataRoot` to a local export directory using **Transform data > Edit parameters**. A fresh clone includes the report and model definitions. Refresh also requires the validated local data and manifests under `data/dev`, including the [January NYC Taxi reporting artifacts](../../docs/12-production-operations/phase-2-3-nyc-tlc-reporting.md).
+
+Generate the overview from those local inputs. Use `--require-chart-inputs` to check all nine views before replacing the export. After a successful export, select **Home > Refresh** in Power BI Desktop.
 
 ```text
-python dashboards/powerbi/Update_DataNexus_Overview.py --repo <DataNexusRoot> --output <PowerBIDataRoot>/DataNexus_Overview_Data.json
+python dashboards/powerbi/Update_DataNexus_Overview.py --repo <DataNexusRoot> --output <PowerBIDataRoot>/DataNexus_Overview_Data.json --require-chart-inputs
 ```
 
 The recent reading panel shows each snapshot's source timestamp. Run `python scripts/ingest_usgs_recent.py --execute` from the checkout to obtain a new USGS past-day snapshot before exporting. The export uses provider timestamps and preserves the last output if validation fails. The repository includes the project definitions and loaders. Refresh requires each applicable local dataset and its manifest.
