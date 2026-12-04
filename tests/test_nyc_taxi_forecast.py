@@ -70,6 +70,32 @@ class TaxiForecastTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, reason):
                     load_daily(self.path)
 
+    def test_expanding_windows_score_each_day_once_without_using_future_actuals(self):
+        snapshot = month_snapshot()
+        self.put(snapshot)
+        baseline = evaluate(self.path, holdout_weeks=3)
+        folds = baseline["folds"]
+        self.assertEqual([fold["training"]["days"] for fold in folds], [10, 17, 24])
+        self.assertEqual([fold["holdout"]["start"] for fold in folds], [
+            "2024-01-11", "2024-01-18", "2024-01-25"
+        ])
+        self.assertEqual(baseline["scored_days"], 21)
+        dates = [row["date"] for fold in folds for row in fold["holdout_rows"]]
+        self.assertEqual(dates, [f"2024-01-{day:02d}" for day in range(11, 32)])
+        self.assertEqual(baseline["models"]["seasonal_naive_7_day"]["wape_percent"], 33.33)
+
+        for row in snapshot["daily"]:
+            if row["date"] == "2024-01-11":
+                row["trip_count"] += 1000
+        snapshot["in_month_trip_count"] += 1000
+        self.put(snapshot)
+        changed = evaluate(self.path, holdout_weeks=3)["folds"]
+        self.assertEqual(
+            [row["seasonal_naive_7_day"] for row in folds[0]["holdout_rows"]],
+            [row["seasonal_naive_7_day"] for row in changed[0]["holdout_rows"]],
+        )
+        self.assertEqual(changed[1]["holdout_rows"][0]["seasonal_naive_7_day"], 1011)
+
     def test_zero_actual_total_reports_wape_as_undefined(self):
         original = month_snapshot()
         for row in original["daily"]:

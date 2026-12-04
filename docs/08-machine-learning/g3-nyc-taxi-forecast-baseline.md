@@ -14,11 +14,16 @@ the final seven training days in order. The last-observation forecast repeats
 the final training day's count. The held-out actuals are used only to score the
 forecasts.
 
+Add `--holdout-weeks 3` to compare the baselines across three separate seven-day
+windows. The training period expands before each window, and the predictions for
+each window use only observations before it. The output includes scores for each
+window and pooled scores calculated over all 21 scored dates.
+
 The output lists the input SHA-256, dates, actuals and predictions, mean absolute
 error (MAE), weighted absolute percentage error (WAPE), and signed mean error
 (prediction minus actual). WAPE is undefined when the total actual trip count
 is zero.
 
-Keep the source and the evaluation output local. A single month and one holdout
-provide a baseline for further evaluation. Production model selection,
+Keep the source and the evaluation output local. Multiple holdout weeks within a
+single month still leave performance across other months unmeasured. Production model selection,
 deployment, drift monitoring and acceptance remain separate work.
