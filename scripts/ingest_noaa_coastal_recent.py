@@ -88,21 +88,23 @@ def fetch(folder=ROOT, opener=urlopen):
             staged.unlink(missing_ok=True)
             raise
     try:
-        os.replace(staged, output)
+        os.link(staged, output)
     finally:
         staged.unlink(missing_ok=True)
     return result
 
 
 def load(folder=ROOT):
-    paths = sorted(Path(folder).glob("coastal-latest-*.json"), reverse=True)
-    if not paths:
-        return None
-    path = paths[0]
+    records = map(load_snapshot, Path(folder).glob("coastal-latest-*.json"))
+    return max(records, key=lambda item: (datetime.fromisoformat(item["observation"]["time_utc"]),
+                                          datetime.fromisoformat(item["retrieved_at_utc"])), default=None)
+
+
+def load_snapshot(path):
     if path.is_symlink() or path.stat().st_size > 100_000:
         raise ValueError("Unsafe NOAA snapshot file")
     result = json.loads(path.read_text(encoding="utf-8"))
-    if result.get("url") != URL or result.get("continuous") is not False:
+    if not isinstance(result, dict) or result.get("url") != URL or result.get("continuous") is not False:
         raise ValueError("Unexpected NOAA snapshot provenance")
     raw = result["raw"].encode("utf-8")
     if len(raw) > MAX_RESPONSE_BYTES or hashlib.sha256(raw).hexdigest() != result["raw_sha256"]:
