@@ -124,15 +124,48 @@ def evaluate(snapshot_path, holdout_weeks=1):
     }
 
 
+def evaluate_months(snapshot_paths, holdout_weeks):
+    months = sorted(
+        (evaluate(path, holdout_weeks) for path in snapshot_paths),
+        key=lambda report: report["source_month"],
+    )
+    if len({month["source_month"] for month in months}) != len(months):
+        raise ValueError("Provide only one reporting snapshot per source month")
+    rows = [
+        row
+        for month in months
+        for fold in month.get("folds", [month])
+        for row in fold["holdout_rows"]
+    ]
+    return {
+        "status": "local_historical_baseline",
+        "evaluation": "independent_source_months",
+        "holdout_weeks_per_month": holdout_weeks,
+        "scored_days": len(rows),
+        "months": months,
+        "models": score_rows(rows),
+        "live_forecast": False,
+        "production_approved": False,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--snapshot", type=Path, required=True)
+    parser.add_argument("--snapshot", type=Path, action="append", required=True,
+                        help="Local reporting snapshot. Repeat for distinct source months.")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--holdout-weeks", type=int, choices=HOLDOUT_WEEK_COUNTS, default=1)
     args = parser.parse_args()
-    if args.snapshot.resolve() == args.output.resolve():
+    if args.output.resolve() in {path.resolve() for path in args.snapshot}:
         parser.error("The output must be separate from the source snapshot")
-    result = evaluate(args.snapshot, args.holdout_weeks)
+    if len(args.snapshot) == 1:
+        result = evaluate(args.snapshot[0], args.holdout_weeks)
+        summary_fields = ("training", "holdout", "models") if args.holdout_weeks == 1 else (
+            "holdout_weeks", "scored_days", "models"
+        )
+    else:
+        result = evaluate_months(args.snapshot, args.holdout_weeks)
+        summary_fields = ("holdout_weeks_per_month", "scored_days", "models")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temp = None
     try:
@@ -146,9 +179,6 @@ def main():
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
-    summary_fields = ("training", "holdout", "models") if args.holdout_weeks == 1 else (
-        "holdout_weeks", "scored_days", "models"
-    )
     print(json.dumps({field: result[field] for field in summary_fields}, indent=2))
 
 

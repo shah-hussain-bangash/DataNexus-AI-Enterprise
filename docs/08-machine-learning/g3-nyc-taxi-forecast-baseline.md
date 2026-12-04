@@ -19,6 +19,11 @@ windows. The training period expands before each window, and the predictions for
 each window use only observations before it. The output includes scores for each
 window and pooled scores calculated over all 21 scored dates.
 
+Repeat `--snapshot` to evaluate several source months in one run. Each month has
+its own training dates and holdout windows. The combined output includes each
+month's results and scores calculated across all held-out dates. Provide one
+snapshot per month, built with the same trip acceptance and aggregation rules.
+
 The output lists the input SHA-256, dates, actuals and predictions, mean absolute
 error (MAE), weighted absolute percentage error (WAPE), and signed mean error
 (prediction minus actual). WAPE is undefined when the total actual trip count
