@@ -1,5 +1,8 @@
 """DataNexus Power BI domain evidence export contract tests."""
 import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -28,6 +31,24 @@ class PowerBIDomainContracts(unittest.TestCase):
 
 
 class InteractivePowerBIContract(unittest.TestCase):
+    def test_missing_inputs_preserve_the_existing_overview(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory)
+            output = checkout / "DataNexus_Overview_Data.json"
+            prior_export = b'{"previous_export": true}\n'
+            output.write_bytes(prior_export)
+
+            result = subprocess.run([
+                sys.executable, str(DASH / "Update_DataNexus_Overview.py"), "--repo", str(checkout),
+                "--output", str(output), "--require-chart-inputs",
+            ], capture_output=True, text=True, timeout=15)
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("missing local input", result.stderr)
+            self.assertIn("reporting_preview.json", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertEqual(output.read_bytes(), prior_export)
+
     def test_single_page_selector_drives_chart_and_detail_table(self):
         def read_json(path):
             return json.loads(path.read_text(encoding="utf-8-sig"))
