@@ -24,6 +24,12 @@ its own training dates and holdout windows. The combined output includes each
 month's results and scores calculated across all held-out dates. Provide one
 snapshot per month, built with the same trip acceptance and aggregation rules.
 
+To test a forecast at a month boundary, pass `--next-month-holdout` with two
+consecutive snapshots in order. The evaluator freezes both predictions at the
+end of the first month and scores the first seven days of the second. The report
+includes both snapshot fingerprints. This is a retrospective benchmark, and
+the historical forecast origin uses trip records available in the published file.
+
 The output lists the input SHA-256, dates, actuals and predictions, mean absolute
 error (MAE), weighted absolute percentage error (WAPE), and signed mean error
 (prediction minus actual). WAPE is undefined when the total actual trip count
