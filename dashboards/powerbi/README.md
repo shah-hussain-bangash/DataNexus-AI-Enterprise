@@ -14,6 +14,14 @@ python dashboards/powerbi/Update_DataNexus_Overview.py --repo <DataNexusRoot> --
 
 The recent reading panel shows each snapshot's source timestamp. Run `python scripts/ingest_usgs_recent.py --execute` from the checkout to obtain a new USGS past-day snapshot before exporting. The export uses provider timestamps and preserves the last output if validation fails. The repository includes the project definitions and loaders. Refresh requires each applicable local dataset and its manifest.
 
+To collect the four current public readings and generate the verified overview in one command, run:
+
+```text
+python scripts/refresh_powerbi_public_snapshots.py --repo <DataNexusRoot> --output <PowerBIDataRoot>/DataNexus_Overview_Data.json --energy-recent-dir <validated-EIA-snapshot-directory>
+```
+
+The command collects earthquake, weather, coastal-water, and river snapshots. It uses a stored EIA snapshot prepared with `ingest_eia930_recent.py`, since EIA publishes that data on a separate schedule. The overview is replaced only when all nine chart inputs validate and the recent source timestamps are at least as new as those in the existing export. Open the report and click **Home > Refresh** to import the file.
+
 ## Unified report
 
 Open `DataNexus_Unified.pbip` in Power BI Desktop. The single dataset dropdown
