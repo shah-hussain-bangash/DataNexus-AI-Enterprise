@@ -1,5 +1,7 @@
 """One-shot latest KNYC NWS observation, with explicit units and source QC."""
 import argparse,hashlib,json,math
+import os
+from tempfile import TemporaryDirectory
 import urllib.request
 from datetime import datetime,timezone
 from pathlib import Path
@@ -21,6 +23,21 @@ MEASUREMENTS={
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def digest(rows):return sha(json.dumps(rows,sort_keys=True,separators=(',',':'),allow_nan=False).encode())
+
+
+def publish_snapshot(folder, raw_path, snapshot, manifest, raw, rows, metadata):
+    # The manifest is the commit marker. No reader can see a partial observation.
+    with TemporaryDirectory(prefix='.nws-', dir=folder) as directory:
+        staged = Path(directory)
+        for target, content in ((raw_path, raw), (snapshot, json.dumps(rows, allow_nan=False).encode()),
+                                (manifest, json.dumps(metadata, indent=2).encode())):
+            path = staged / target.name
+            with path.open('xb') as stream:
+                stream.write(content)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.link(path, target)
+
 
 def normalize(payload,retrieved):
     if not isinstance(payload,dict) or payload.get('type')!='Feature' or not isinstance(payload.get('properties'),dict):
@@ -78,20 +95,32 @@ def fetch(folder=ROOT,opener=None):
               'snapshot':snapshot.name,'raw_snapshot':raw_path.name,'raw_sha256':sha(raw),
               'records_sha256':digest(rows),'continuous':False,'production_approved':False}
     folder.mkdir(parents=True,exist_ok=True)
-    with raw_path.open('xb') as f:f.write(raw)
-    with snapshot.open('x',encoding='utf-8') as f:json.dump(rows,f,allow_nan=False)
-    with manifest.open('x',encoding='utf-8') as f:json.dump(metadata,f,indent=2)
+    publish_snapshot(folder, raw_path, snapshot, manifest, raw, rows, metadata)
     return {'status':'validated_current_observation_snapshot','station':STATION,'observed_utc':rows[0]['observed_utc'],
             'null_measurements':[k for k,v in rows[0].items() if v is None],'continuous':False}
 
-def load(folder=ROOT):
-    folder=Path(folder);files=sorted(folder.glob('nws-KNYC-*.manifest.json'),reverse=True) if folder.is_dir() else []
-    if not files:return None
-    p=files[0]
+def manifest_info(p):
     if p.is_symlink() or p.stat().st_size>10000:raise ValueError('Unsafe NWS manifest')
     meta=json.loads(p.read_text(encoding='utf-8'))
-    if meta.get('source')!='NWS KNYC latest observation' or meta.get('station_id')!=STATION or meta.get('url')!=URL or meta.get('continuous')is not False or meta.get('production_approved')is not False or meta.get('count')!=1 or meta.get('max_age_seconds_at_acquisition')!=MAX_AGE_SECONDS:
+    if not isinstance(meta,dict) or meta.get('source')!='NWS KNYC latest observation' or meta.get('station_id')!=STATION or meta.get('url')!=URL or meta.get('continuous')is not False or meta.get('production_approved')is not False or meta.get('count')!=1 or meta.get('max_age_seconds_at_acquisition')!=MAX_AGE_SECONDS:
         raise ValueError('Untrusted NWS provenance')
+    if not isinstance(meta.get('observed_utc'),str) or not isinstance(meta.get('retrieved_at_utc'),str):
+        raise ValueError('Missing NWS source or retrieval timestamp')
+    observed = datetime.fromisoformat(meta['observed_utc'])
+    retrieved = datetime.fromisoformat(meta['retrieved_at_utc'])
+    if observed.tzinfo is None or retrieved.tzinfo is None or not -60 <= (retrieved - observed).total_seconds() <= MAX_AGE_SECONDS:
+        raise ValueError('Invalid NWS observation or retrieval timestamp')
+    return observed, retrieved, p, meta
+
+
+def load(folder=ROOT):
+    folder = Path(folder)
+    files = folder.glob('nws-KNYC-*.manifest.json') if folder.is_dir() else ()
+    # A later retrieval can contain an older observation. Use retrieval order only to break ties.
+    latest = max(map(manifest_info, files), key=lambda item: (item[0], item[1], item[2].name), default=None)
+    if latest is None:
+        return None
+    _, retrieved, p, meta = latest
     stem=p.name.removesuffix('.manifest.json')
     if meta.get('snapshot')!=stem+'.json' or meta.get('raw_snapshot')!=stem+'.raw.json':raise ValueError('NWS snapshot name mismatch')
     snapshot=folder/meta['snapshot'];raw_path=folder/meta['raw_snapshot']
@@ -100,11 +129,11 @@ def load(folder=ROOT):
     raw=raw_path.read_bytes();rows=json.loads(snapshot.read_text(encoding='utf-8'))
     if sha(raw)!=meta.get('raw_sha256') or digest(rows)!=meta.get('records_sha256'):
         raise ValueError('NWS raw or normalized snapshot changed')
-    retrieved=datetime.fromisoformat(meta['retrieved_at_utc'])
     if normalize(json.loads(raw),retrieved)!=rows or rows[0]['observed_utc']!=meta.get('observed_utc'):
         raise ValueError('NWS observation reconciliation failure')
     return {'metadata':meta,'records':rows}
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--execute',action='store_true');a=p.parse_args()
-    print(json.dumps(fetch() if a.execute else {'mode':'plan','url':URL,'writes':False,'continuous':False},indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--execute',action='store_true')
+    p.add_argument('--output-dir',type=Path,default=ROOT);a=p.parse_args()
+    print(json.dumps(fetch(a.output_dir) if a.execute else {'mode':'plan','url':URL,'writes':False,'continuous':False},indent=2))
