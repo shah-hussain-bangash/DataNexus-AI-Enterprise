@@ -10,18 +10,19 @@ class PortalVisualRefreshTests(unittest.TestCase):
             self.assertIn(term, code)
     def test_sign_in_form_remains_functional(self):
         code = (ROOT / "apps/web/app/sign-in/page.tsx").read_text(encoding="utf-8")
-        for term in ("signin-console", "/api/auth/login", "onSubmit={submit}", "type={visible ? \"text\" : \"password\"}", "Enter the workspace"):
+        for term in ("/api/auth/login", "onSubmit={submit}", "type={visible ? \"text\" : \"password\"}",
+                     'htmlFor="entry-username"', 'htmlFor="entry-password"', 'role="alert"'):
             self.assertIn(term, code)
-    def test_sign_in_has_attributed_aviation_photography(self):
+
+    def test_sign_in_has_local_artwork_and_all_eight_domains(self):
         page = (ROOT / "apps/web/app/sign-in/page.tsx").read_text(encoding="utf-8")
-        styles = (ROOT / "apps/web/app/sign-in/sign-in.css").read_text(encoding="utf-8")
-        self.assertIn("signin-photo-gallery", page)
-        self.assertIn("signin-photo-backdrop", page)
-        self.assertIn("No airline affiliation", page)
-        self.assertIn("commons.wikimedia.org/wiki/Special:FilePath/", styles)
-        self.assertIn("signin-photo-aircraft", styles)
-        self.assertIn("signin-photo-airport", styles)
-        self.assertIn("@media(max-width:880px)", styles)
+        asset = "images/datanexus-signin-flow.webp"
+        self.assertIn(f'src="/{asset}"', page)
+        self.assertTrue((ROOT / "apps/web/public" / asset).is_file())
+        self.assertIn('alt="Data from transportation, cities, and power grids', page)
+        for domain in ("Aviation", "Urban Mobility", "Weather & Climate", "Seismic Activity",
+                       "Coastal Water Levels", "River & Watershed", "Dubai Property", "Energy Grid"):
+            self.assertIn(domain, page)
 
     def test_approved_design_is_functional_and_image_led(self):
         page = (ROOT / "apps/web/app/page.tsx").read_text(encoding="utf-8")
@@ -30,20 +31,17 @@ class PortalVisualRefreshTests(unittest.TestCase):
         auth_css = (ROOT / "apps/web/app/sign-in/sign-in.css").read_text(encoding="utf-8")
         for term in ("aviation-feature-strip", "aviation-feature-engine", "setPage(\"aviation\")", "setPage(\"pipelines\")", "/api/portal/overview"):
             self.assertIn(term, page)
-        for term in ("onSubmit={submit}", "/api/auth/login", "signin-photo-backdrop"):
+        for term in ('onClick={() => void signIn("demo")}', "Launch live demo", "dn-entry-project-illustration"):
             self.assertIn(term, signin)
         self.assertIn(".aviation-feature-strip", css)
-        self.assertIn(".signin-shell", auth_css)
+        self.assertIn(".dn-entry-demo", auth_css)
 
     def test_reference_design_sections_and_live_data_bindings(self):
         page = (ROOT / "apps/web/app/page.tsx").read_text(encoding="utf-8")
         css = (ROOT / "apps/web/app/globals.css").read_text(encoding="utf-8")
-        signcss = (ROOT / "apps/web/app/sign-in/sign-in.css").read_text(encoding="utf-8")
         for term in ("datanexus-gallery", "datanexus-pipeline-ribbon", "summary.total_events", "Not monitored", "Not operational"):
             self.assertIn(term, page)
         self.assertIn(".datanexus-gallery-panel", css)
-        self.assertIn(".signin-photo-backdrop", signcss)
-        self.assertIn("Dubai_Airport_16.08.2009_05-14-19.jpg", signcss)
 
     def test_refresh_responsive_styles(self):
         css = (ROOT / "apps/web/app/globals.css").read_text(encoding="utf-8")
@@ -51,7 +49,8 @@ class PortalVisualRefreshTests(unittest.TestCase):
         self.assertIn(".hero-radar-rings", css)
         self.assertIn(".hero-secondary", css)
         self.assertIn("@media(max-width:590px)", css)
-        self.assertIn(".signin-console", sign)
-        self.assertIn("@media(max-width:880px)", sign)
+        self.assertIn(".dn-entry-access", sign)
+        self.assertIn("@media (max-width: 960px)", sign)
+        self.assertIn("@media (max-width: 760px)", sign)
 if __name__ == "__main__":
     unittest.main()

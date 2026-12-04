@@ -1,10 +1,7 @@
 """P0.3 fail-closed permission and tenant-isolation contract tests."""
 import ast
-import importlib.util
-import sys
 from pathlib import Path
 import unittest
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,7 +34,8 @@ class AuthorizationSourceTests(unittest.TestCase):
     def test_token_is_bound_to_local_identity_and_tenant(self):
         source = (ROOT / "apps/api/auth.py").read_text(encoding="utf-8")
         self.assertIn('payload["tenant_id"] != tenant', source)
-        self.assertIn('payload["sub"] != configured_username', source)
+        self.assertIn('accounts(admin_username, admin_digest).get(payload["sub"])', source)
+        self.assertIn('account is None or payload["role"] != account[0]', source)
 
 
 if __name__ == "__main__":
