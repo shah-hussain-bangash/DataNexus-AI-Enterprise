@@ -1,19 +1,25 @@
-"""Local-only single-user auth for DataNexus Phase 3A.2.
-
-Uses PBKDF2-HMAC SHA256 credential verification and short-lived HMAC-signed
-tokens. NOT enterprise SSO, multi-user RBAC, MFA or identity federation.
-"""
+"""Local password and opt-in mapped OIDC sessions for DataNexus."""
 import base64
 import hashlib
 import hmac
 import json
 import os
+from pathlib import Path
+import secrets
+import sqlite3
 import time
 
 from fastapi import Header, HTTPException
+from oidc_accounts import Account, parse_accounts, read_account
+import session_revocations
 
 ITERATIONS = 260_000
 TTL_SECONDS = 8 * 60 * 60
+
+
+def session_db_path():
+    default = Path(os.getenv("DATANEXUS_DATA_ROOT", "/opt/project/data/dev")) / "portal-sessions.sqlite3"
+    return Path(os.getenv("DATANEXUS_SESSION_DB", str(default)))
 
 
 def encode64(raw):
@@ -55,10 +61,49 @@ def settings():
     return secret.encode("utf-8"), username, digest, tenant
 
 
-def issue_token(username, role, tenant, secret, now=None):
+def oidc_enabled():
+    return bool(os.getenv("DATANEXUS_OIDC_ISSUER"))
+
+
+def oidc_identity(subject, generation=None):
+    issuer = os.getenv("DATANEXUS_OIDC_ISSUER")
+    parts = [issuer, subject, generation] if generation is not None else [issuer, subject]
+    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
+
+
+def configured_oidc_accounts():
+    raw = os.getenv("DATANEXUS_OIDC_ACCOUNTS")
+    if raw is not None:
+        return parse_accounts(raw)
+    subject = os.getenv("DATANEXUS_OIDC_SUBJECT")
+    if not subject:
+        raise ValueError("Configure an OIDC account mapping")
+    _, username, _, tenant = settings()
+    return {subject: Account(username, tenant, "admin")}
+
+
+def managed_account_store():
+    path = os.getenv("DATANEXUS_OIDC_ACCOUNTS_DB")
+    if path is not None and (not path or os.getenv("DATANEXUS_OIDC_ACCOUNTS") is not None
+                             or os.getenv("DATANEXUS_OIDC_SUBJECT")):
+        raise ValueError("Select one OIDC account configuration")
+    return path
+
+
+def oidc_account(subject):
+    if path := managed_account_store():
+        return read_account(path, subject)
+    return configured_oidc_accounts().get(subject), None
+
+
+def issue_token(username, role, tenant, secret, now=None, *, oidc_subject=None, generation=None, ttl=TTL_SECONDS):
     timestamp = int(time.time() if now is None else now)
     payload = {"sub": username, "role": role, "tenant_id": tenant,
-               "iat": timestamp, "exp": timestamp + TTL_SECONDS, "aud": "datanexus-portal"}
+               "iat": timestamp, "exp": timestamp + ttl, "aud": "datanexus-portal",
+               "jti": secrets.token_urlsafe(16)}
+    if oidc_subject is not None:
+        payload["oidc_subject"] = oidc_subject
+        payload["identity"] = oidc_identity(oidc_subject, generation)
     encoded = encode64(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
     signature = encode64(hmac.new(secret, encoded.encode("ascii"), hashlib.sha256).digest())
     return encoded + "." + signature
@@ -94,12 +139,51 @@ def authenticate(username, password):
     return issue_token(configured_username, "admin", tenant, secret)
 
 
-def require_user(authorization: str | None = Header(default=None)):
+def validated_session(authorization):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Authentication required")
     secret, configured_username, _, tenant = settings()
-    payload = verify_token(authorization[7:], secret)
-    if (payload is None or payload["sub"] != configured_username or payload["tenant_id"] != tenant
-            or payload["role"] != "admin"):
+    token = authorization[7:]
+    payload = verify_token(token, secret)
+    if payload is None:
         raise HTTPException(status_code=401, detail="Session expired or invalid")
-    return {"username": configured_username, "role": "admin", "tenant_id": tenant}
+    if oidc_enabled():
+        subject = payload.get("oidc_subject")
+        if (subject is None and os.getenv("DATANEXUS_OIDC_ACCOUNTS") is None
+                and os.getenv("DATANEXUS_OIDC_ACCOUNTS_DB") is None):
+            # Keep sessions issued by the earlier one-account pilot usable.
+            subject = os.getenv("DATANEXUS_OIDC_SUBJECT")
+        try:
+            account, generation = oidc_account(subject)
+        except (OSError, sqlite3.Error, ValueError) as exc:
+            raise HTTPException(status_code=503, detail="OIDC account directory unavailable") from exc
+        if (not account or payload.get("identity") != oidc_identity(subject, generation)
+                or account != Account(payload["sub"], payload["tenant_id"], payload["role"])):
+            raise HTTPException(status_code=401, detail="Session expired or invalid")
+    elif (payload["sub"] != configured_username or payload["tenant_id"] != tenant
+            or payload["role"] != "admin" or "identity" in payload):
+        raise HTTPException(status_code=401, detail="Session expired or invalid")
+    return token, payload
+
+
+def require_user(authorization: str | None = Header(default=None)):
+    token, payload = validated_session(authorization)
+    try:
+        if session_revocations.is_revoked(session_db_path(), token):
+            raise HTTPException(status_code=401, detail="Session ended")
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=503, detail="Session store unavailable") from exc
+    return {"username": payload["sub"], "role": payload["role"], "tenant_id": payload["tenant_id"]}
+
+
+def end_session(authorization: str | None = Header(default=None)):
+    try:
+        token, payload = validated_session(authorization)
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            return
+        raise
+    try:
+        session_revocations.revoke(session_db_path(), token, payload["exp"], int(time.time()))
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=503, detail="Session store unavailable") from exc

@@ -4,6 +4,10 @@ const cookieName = "datanexus_session";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
+  if (process.env.DATANEXUS_OIDC_ISSUER) {
+    return NextResponse.json({ error: "Use enterprise sign-in" },
+      { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const origin = request.headers.get("origin");
   if (origin && origin !== process.env.DATANEXUS_PUBLIC_ORIGIN) {
     return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
