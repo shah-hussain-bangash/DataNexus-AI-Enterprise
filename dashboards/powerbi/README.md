@@ -20,7 +20,7 @@ To collect the four current public readings and generate the verified overview i
 python scripts/refresh_powerbi_public_snapshots.py --repo <DataNexusRoot> --output <PowerBIDataRoot>/DataNexus_Overview_Data.json --energy-recent-dir <validated-EIA-snapshot-directory>
 ```
 
-The command collects earthquake, weather, coastal-water, and river snapshots. It uses a stored EIA snapshot prepared with `ingest_eia930_recent.py`, since EIA publishes that data on a separate schedule. The overview is replaced only when all nine chart inputs validate and the recent source timestamps are at least as new as those in the existing export. Open the report and click **Home > Refresh** to import the file.
+The command collects earthquake, weather, coastal-water, and river snapshots. It uses a stored EIA snapshot prepared with `ingest_eia930_recent.py`, since EIA publishes that data on a separate schedule. If you have a downloaded EIA-930 BALANCE CSV, use `--energy-csv <path-to-EIA-file>` in place of `--energy-recent-dir` to validate it during the same command. The overview is replaced only when all nine chart inputs validate and the recent source timestamps are at least as new as those in the existing export. Open the report and click **Home > Refresh** to import the file.
 
 ## Unified report
 
