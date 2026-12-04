@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.evaluate_nyc_taxi_forecast import evaluate, evaluate_months, load_daily
+from scripts.evaluate_nyc_taxi_forecast import evaluate, evaluate_months, evaluate_next_month, load_daily
 
 
 def month_snapshot(month=1):
@@ -120,6 +120,33 @@ class TaxiForecastTests(unittest.TestCase):
         self.assertEqual(combined["models"]["seasonal_naive_7_day"]["wape_percent"], 35.0)
         with self.assertRaisesRegex(ValueError, "one reporting snapshot per source month"):
             evaluate_months([self.path, self.path], holdout_weeks=3)
+
+    def test_next_month_uses_only_previous_month_counts_across_leap_day(self):
+        self.put(month_snapshot(2))
+        march = self.path.with_name("march.json")
+        snapshot = month_snapshot(3)
+        march.write_text(json.dumps(snapshot), encoding="utf-8")
+        original = evaluate_next_month(self.path, march)
+        self.assertEqual(original["training"]["end"], "2024-02-29")
+        self.assertEqual(original["holdout"], {"start": "2024-03-01", "end": "2024-03-07", "days": 7})
+        self.assertEqual([row["seasonal_naive_7_day"] for row in original["holdout_rows"]], list(range(23, 30)))
+        self.assertEqual([row["last_observation"] for row in original["holdout_rows"]], [29] * 7)
+
+        for row in snapshot["daily"]:
+            if row["date"] == "2024-03-01":
+                row["trip_count"] += 1000
+        snapshot["in_month_trip_count"] += 1000
+        march.write_text(json.dumps(snapshot), encoding="utf-8")
+        changed = evaluate_next_month(self.path, march)
+        self.assertNotEqual(changed["holdout_snapshot_sha256"], original["holdout_snapshot_sha256"])
+        for model in ("seasonal_naive_7_day", "last_observation"):
+            self.assertEqual([row[model] for row in original["holdout_rows"]],
+                             [row[model] for row in changed["holdout_rows"]])
+        with self.assertRaisesRegex(ValueError, "immediately follow"):
+            evaluate_next_month(march, self.path)
+        self.put(month_snapshot(1))
+        with self.assertRaisesRegex(ValueError, "immediately follow"):
+            evaluate_next_month(self.path, march)
 
 
 if __name__ == "__main__":
