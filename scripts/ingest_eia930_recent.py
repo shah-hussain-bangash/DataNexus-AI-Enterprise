@@ -95,7 +95,7 @@ def import_csv(path, folder=ROOT):
             json.dump(result, stream, allow_nan=False)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(staged, output)
+        os.link(staged, output)
     finally:
         if staged is not None:
             staged.unlink(missing_ok=True)
@@ -103,21 +103,26 @@ def import_csv(path, folder=ROOT):
 
 
 def load(folder=ROOT):
-    paths = sorted(Path(folder).glob("pjm-recent-*.json"), reverse=True)
-    if not paths:
-        return None
-    path = paths[0]
+    snapshots = map(load_snapshot, Path(folder).glob("pjm-recent-*.json"))
+    return max(snapshots, key=lambda item: (datetime.fromisoformat(item["records"][-1]["hour_ending_utc"]),
+                                           datetime.fromisoformat(item["imported_at_utc"])), default=None)
+
+
+def load_snapshot(path):
     if path.is_symlink() or path.stat().st_size > 20_000:
         raise ValueError("Unsafe EIA-930 snapshot file")
     snapshot = json.loads(path.read_text(encoding="utf-8"))
-    filename = snapshot["input_filename"]
-    if (not re.fullmatch(FILE_PATTERN, filename) or snapshot["source_url"] != BASE_URL + filename
-            or not re.fullmatch("[0-9a-f]{64}", snapshot["input_sha256"])
-            or snapshot["continuous"] is not False):
+    if not isinstance(snapshot, dict):
+        raise ValueError("Unexpected EIA-930 snapshot provenance")
+    filename, source_digest = snapshot.get("input_filename"), snapshot.get("input_sha256")
+    if (not isinstance(filename, str) or not re.fullmatch(FILE_PATTERN, filename)
+            or snapshot.get("source_url") != BASE_URL + filename or not isinstance(source_digest, str)
+            or not re.fullmatch("[0-9a-f]{64}", source_digest) or snapshot.get("continuous") is not False
+            or not isinstance(snapshot.get("imported_at_utc"), str)):
         raise ValueError("Unexpected EIA-930 snapshot provenance")
     imported = datetime.fromisoformat(snapshot["imported_at_utc"])
-    records = snapshot["records"]
-    if records_digest(records) != snapshot["records_sha256"]:
+    records = snapshot.get("records")
+    if not isinstance(records, list) or records_digest(records) != snapshot.get("records_sha256"):
         raise ValueError("EIA-930 record checksum does not match")
     check(records, imported)
     return snapshot
