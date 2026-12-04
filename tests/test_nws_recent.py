@@ -1,6 +1,7 @@
 import io,json,sys,tempfile,unittest
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import ingest_nws_recent as nws
 
@@ -39,5 +40,37 @@ class NWSRecentTests(unittest.TestCase):
             loaded=nws.load(folder);self.assertEqual(len(loaded['records']),1)
             (folder/loaded['metadata']['raw_snapshot']).write_text('{}')
             with self.assertRaises(ValueError):nws.load(folder)
+
+    def test_feed_regression_does_not_replace_the_newer_observation(self):
+        now = datetime.now(timezone.utc)
+        newer, older = now - timedelta(minutes=10), now - timedelta(minutes=30)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for observed in (newer, older):
+                raw = json.dumps(payload(observed)).encode()
+                nws.fetch(folder, lambda *a, **k: io.BytesIO(raw))
+            self.assertEqual(nws.load(folder)['metadata']['observed_utc'], newer.isoformat())
+
+    def test_failed_manifest_publication_preserves_previous_observation(self):
+        now = datetime.now(timezone.utc)
+        first, second = now - timedelta(minutes=20), now - timedelta(minutes=10)
+        link = nws.os.link
+
+        def interrupt_manifest(source, target):
+            if target.name.endswith('.manifest.json'):
+                raise OSError('synthetic weather publication interruption')
+            return link(source, target)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            nws.fetch(folder, lambda *a, **k: io.BytesIO(json.dumps(payload(first)).encode()))
+            second_raw = json.dumps(payload(second)).encode()
+            with patch.object(nws.os, 'link', side_effect=interrupt_manifest):
+                with self.assertRaisesRegex(OSError, 'synthetic weather publication interruption'):
+                    nws.fetch(folder, lambda *a, **k: io.BytesIO(second_raw))
+            self.assertEqual(nws.load(folder)['metadata']['observed_utc'], first.isoformat())
+            self.assertEqual(len(list(folder.glob('*.manifest.json'))), 1)
+            nws.fetch(folder, lambda *a, **k: io.BytesIO(second_raw))
+            self.assertEqual(nws.load(folder)['metadata']['observed_utc'], second.isoformat())
 
 if __name__=='__main__':unittest.main()
