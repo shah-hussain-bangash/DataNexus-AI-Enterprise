@@ -40,10 +40,17 @@ When the portal API runs directly on the same Windows host as Ollama, set
 locally installed model available at the loopback Ollama endpoint. The default
 configuration and the standard Docker portal use the exact-question path.
 
+For a local demo, send a short message to `qwen3:8b` in Ollama before opening the
+assistant. Run `ollama ps` to confirm the model is loaded. Loading the model on
+the first request can exceed the router's five-second timeout. The four built-in
+example questions work while the model loads.
+
 The router sends eligible question text to local Ollama. It sends no snapshots,
 credentials, or database records. It accepts a single validated intent from the
 four supported metrics and gives the model no database access or tools. The API
 then reads the reporting snapshot, calculates the number and attaches citations.
 Responses identify exact-question or model routing in the `routing` field.
+Ask for one metric at a time. The router declines requests that clearly combine
+supported metrics and requests for medians, percentiles, or quartiles.
 Out-of-scope questions, model timeouts and invalid model responses fall back to
 the unsupported response. [Ollama structured responses](https://docs.ollama.com/capabilities/structured-outputs)
