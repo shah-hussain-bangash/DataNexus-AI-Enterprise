@@ -2,6 +2,8 @@
 
 import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -63,3 +65,22 @@ class PowerBIPublicSnapshotTests(unittest.TestCase):
             staged_eia = eia_command[eia_command.index("--output-dir") + 1]
             exporter = run.call_args_list[-1].args[0]
             self.assertEqual(exporter[exporter.index("--energy-recent-dir") + 1], staged_eia)
+
+    def test_invalid_eia_csv_keeps_the_previous_export(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "DataNexus_Overview_Data.json"
+            self.write_snapshot(output, "2026-12-04 12:30")
+            original = output.read_bytes()
+            bad_csv = root / "EIA930_BALANCE_2026_Jul_Dec.csv"
+            bad_csv.write_text("BROKEN,HEADER\n1,2\n", encoding="utf-8")
+
+            result = subprocess.run([
+                sys.executable, str(Path(refresh.__file__)), "--repo", str(root),
+                "--output", str(output), "--energy-csv", str(bad_csv),
+            ], capture_output=True, text=True, timeout=15)
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Unexpected EIA-930 BALANCE CSV header", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertEqual(output.read_bytes(), original)

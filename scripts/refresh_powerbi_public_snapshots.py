@@ -70,7 +70,9 @@ def main():
     args = parser.parse_args()
     try:
         refresh(args.repo, args.output, args.energy_recent_dir, energy_csv=args.energy_csv)
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
+    except subprocess.CalledProcessError:
+        parser.exit(1, "Power BI snapshot refresh stopped. See the source or export error above.\n")
+    except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"Power BI snapshot refresh rejected: {exc}\n")
     print("Verified overview written:", args.output)
 
