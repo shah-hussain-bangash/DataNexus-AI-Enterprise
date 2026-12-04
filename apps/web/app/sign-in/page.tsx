@@ -41,6 +41,8 @@ export default function SignIn() {
     const credentials = mode === "demo" ? demoCredentials : { username, password };
     setError("");
     setPending(mode);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
 
     try {
       const response = await fetch("/api/auth/login", {
@@ -48,6 +50,7 @@ export default function SignIn() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(credentials),
         credentials: "same-origin",
+        signal: controller.signal,
       });
 
       if (response.ok) {
@@ -62,8 +65,11 @@ export default function SignIn() {
         setError("Sign-in is temporarily unavailable. Try again shortly.");
       }
     } catch {
-      setError("Unable to reach the sign-in service. Check your connection and try again.");
+      setError(controller.signal.aborted
+        ? "Sign-in took too long. Please try again."
+        : "Unable to reach the sign-in service. Check your connection and try again.");
     } finally {
+      window.clearTimeout(timeout);
       setPending(null);
     }
   }
