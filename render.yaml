@@ -4,7 +4,7 @@ services:
     runtime: docker
     plan: free
     dockerfilePath: ./deploy/render/Dockerfile
-    healthCheckPath: /sign-in
+    healthCheckPath: /api/health
     autoDeployTrigger: "off"
     envVars:
       - key: DATANEXUS_DEMO_PASSWORD
