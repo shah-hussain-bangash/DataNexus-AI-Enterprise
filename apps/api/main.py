@@ -1,10 +1,14 @@
 """Local signed-session API: not production SSO or RBAC."""
 import os
 import sqlite3
-from fastapi import Depends, FastAPI, HTTPException, Query
+import time
+import jwt
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from pydantic import BaseModel, Field
-from auth import authenticate, require_user, TTL_SECONDS
-from authorization import require_permission, require_tenant
+from auth import authenticate, end_session, issue_token, oidc_account, oidc_enabled, require_user, session_db_path, settings, TTL_SECONDS
+import oidc
+import session_revocations
+from authorization import require_local_evidence, require_permission, require_tenant
 from data import read_events, summarize_events
 from source_registry import catalog as get_catalog, readiness as get_readiness
 from tlc_manifest import available_downloads
@@ -21,7 +25,11 @@ DB_PATH = os.getenv("DATANEXUS_SQLITE_PATH", "/opt/project/data/dev/aviation.sql
 app = FastAPI(title="DataNexus Portal API", version="0.2.1")
 
 @app.on_event("startup")
-def startup_audit():
+def startup_storage():
+    session_revocations.initialize(session_db_path())
+    if oidc_enabled():
+        oidc_account(None)  # Validate the mapping or open the provisioned store before serving requests.
+        oidc.initialize(session_db_path())
     if audit_enabled():
         initialize_audit()
 
@@ -33,6 +41,8 @@ def health():
     return {"status": "ok", "service": "datanexus-portal-api", "version": "0.2.0"}
 @app.post("/auth/login")
 def login(payload: LoginRequest):
+    if oidc_enabled():
+        raise HTTPException(status_code=403, detail="Use enterprise sign-in")
     # Process-local backoff only; production identity must enforce distributed limits.
     if throttle.saturated(payload.username):
         record_event("auth_blocked", payload.username, os.getenv("DATANEXUS_ADMIN_TENANT", "demo"), "blocked")
@@ -52,6 +62,47 @@ def login(payload: LoginRequest):
     record_event("auth_login", payload.username, os.getenv("DATANEXUS_ADMIN_TENANT", "demo"), "success")
     throttle.success(payload.username)
     return {"access_token": token, "token_type": "bearer", "expires_in": TTL_SECONDS}
+
+
+class OIDCCompletion(BaseModel):
+    attempt: str = Field(min_length=1, max_length=128)
+    state: str = Field(min_length=1, max_length=128)
+    code: str = Field(min_length=1, max_length=4096)
+
+
+@app.post("/auth/oidc/start")
+def oidc_start():
+    try:
+        return oidc.start()
+    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(503, "Enterprise sign-in unavailable") from exc
+
+
+@app.post("/auth/oidc/finish")
+def oidc_finish(payload: OIDCCompletion):
+    try:
+        subject, expiry = oidc.finish(payload.attempt, payload.state, payload.code)
+        account, generation = oidc_account(subject)
+        if account is None:
+            raise HTTPException(403, "OIDC account is not authorized for this portal")
+        secret, _, _, _ = settings()
+        now = int(time.time())
+        ttl = min(TTL_SECONDS, expiry - now)
+        if ttl <= 0:
+            raise HTTPException(401, "Provider identity expired")
+        token = issue_token(account.username, account.role, account.tenant_id, secret, now,
+                            oidc_subject=subject, generation=generation, ttl=ttl)
+        record_event("auth_login", account.username, account.tenant_id, "success")
+        return {"access_token": token, "expires_in": ttl}
+    except jwt.PyJWTError as exc:
+        raise HTTPException(401, "Provider identity rejected") from exc
+    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, RuntimeError) as exc:
+        raise HTTPException(503, "Enterprise sign-in unavailable") from exc
+
+
+@app.post("/auth/logout", status_code=204, dependencies=[Depends(end_session)])
+def logout():
+    return Response(status_code=204)
 @app.get("/auth/me")
 def me(user: dict = Depends(require_user)):
     return user
@@ -67,7 +118,8 @@ def overview(user: dict = Depends(require_permission("overview:read"))):
         return {
             "events": summarize_events(read_events(DB_PATH, limit=500, tenant_id=require_tenant(user))),
             "environment": "local-development",
-            "workspace": {"role": user["role"], "tenant_id": user["tenant_id"], "username": user["username"]},
+            "workspace": {"role": user["role"], "tenant_id": user["tenant_id"], "username": user["username"],
+                          "auth_mode": "oidc" if oidc_enabled() else "password"},
             "systems": [
                 {"name": "Kafka event backbone", "key": "kafka", "status": "not_instrumented"},
                 {"name": "Spark processing", "key": "spark", "status": "not_instrumented"},
@@ -76,7 +128,7 @@ def overview(user: dict = Depends(require_permission("overview:read"))):
             ],
             "limitations": [
                 "SQLite counts do not indicate streaming or object-store health.",
-                "Local single-user sessions are not enterprise SSO or multiuser RBAC.",
+                "Portal roles and tenant assignments are configured for the local environment.",
                 "Infrastructure telemetry and immutable enterprise audit trails remain future phases.",
             ],
         }
@@ -110,14 +162,14 @@ def source_readiness(user: dict = Depends(require_permission("readiness:read")))
     return get_readiness(require_tenant(user))
 
 @app.get("/api/v1/nyc-tlc/bronze")
-def nyc_tlc_bronze(user: dict = Depends(require_permission("catalog:read"))):
+def nyc_tlc_bronze(user: dict = Depends(require_local_evidence)):
     tenant = require_tenant(user)
     return {"tenant_id":tenant,"source":"nyc_tlc_yellow_taxi","state":"local_bronze_inventory_only",
             "downloads":available_downloads(os.getenv("DATANEXUS_DATA_ROOT", "/opt/project/data/dev")),
             "caveat":"Raw checksummed Parquet is NOT validated row data, Gold analytics or live data."}
 
 @app.get("/api/v1/nyc-tlc/reporting")
-def nyc_tlc_reporting(user: dict = Depends(require_permission("catalog:read"))):
+def nyc_tlc_reporting(user: dict = Depends(require_local_evidence)):
     tenant = require_tenant(user)
     try:
         snapshot = read_preview(os.getenv("DATANEXUS_DATA_ROOT", "/opt/project/data/dev"))
@@ -126,7 +178,7 @@ def nyc_tlc_reporting(user: dict = Depends(require_permission("catalog:read"))):
         raise HTTPException(status_code=503, detail="Local historical reporting evidence unavailable") from exc
 
 @app.get("/api/v1/nyc-tlc/quality")
-def nyc_tlc_quality(user: dict = Depends(require_permission("quality:read"))):
+def nyc_tlc_quality(user: dict = Depends(require_local_evidence)):
     tenant = require_tenant(user)
     try:
         evidence = quality_evidence(os.getenv("DATANEXUS_DATA_ROOT", "/opt/project/data/dev"))
@@ -135,7 +187,7 @@ def nyc_tlc_quality(user: dict = Depends(require_permission("quality:read"))):
         raise HTTPException(status_code=503, detail="Local historical quality evidence unavailable") from exc
 
 @app.get("/api/v1/mta/observations")
-def mta_observations(user: dict = Depends(require_permission("quality:read"))):
+def mta_observations(user: dict = Depends(require_local_evidence)):
     tenant = require_tenant(user)
     try:
         evidence = read_mta_observations(os.getenv("DATANEXUS_DATA_ROOT", "/opt/project/data/dev"))
@@ -144,7 +196,7 @@ def mta_observations(user: dict = Depends(require_permission("quality:read"))):
         raise HTTPException(status_code=503,detail="Local MTA aggregate observations unavailable") from exc
 
 @app.get("/api/v1/mta/monitor")
-def mta_monitor(user: dict = Depends(require_permission("quality:read"))):
+def mta_monitor(user: dict = Depends(require_local_evidence)):
     tenant = require_tenant(user)
     try:
         report = latest_monitor(os.getenv("DATANEXUS_DATA_ROOT", "/opt/project/data/dev"))
@@ -153,7 +205,7 @@ def mta_monitor(user: dict = Depends(require_permission("quality:read"))):
         raise HTTPException(status_code=503,detail="Local MTA monitoring evidence unavailable") from exc
 
 @app.get("/api/v1/mta/alert-history")
-def mta_alert_history(user: dict = Depends(require_permission("quality:read"))):
+def mta_alert_history(user: dict = Depends(require_local_evidence)):
     tenant = require_tenant(user)
     try:
         history = read_alert_history(os.getenv("DATANEXUS_DATA_ROOT", "/opt/project/data/dev"))
@@ -162,7 +214,7 @@ def mta_alert_history(user: dict = Depends(require_permission("quality:read"))):
         raise HTTPException(status_code=503,detail="Local MTA alert history unavailable") from exc
 
 @app.get("/api/v1/mta/incident-reviews")
-def mta_incident_reviews(user: dict = Depends(require_permission("quality:read"))):
+def mta_incident_reviews(user: dict = Depends(require_local_evidence)):
     tenant = require_tenant(user)
     try:
         evidence = review_status(os.getenv("DATANEXUS_DATA_ROOT", "/opt/project/data/dev"))
@@ -171,7 +223,7 @@ def mta_incident_reviews(user: dict = Depends(require_permission("quality:read")
         raise HTTPException(status_code=503,detail="Local MTA incident review evidence unavailable") from exc
 
 @app.get("/api/v1/mta/recovery")
-def mta_recovery(user: dict = Depends(require_permission("quality:read"))):
+def mta_recovery(user: dict = Depends(require_local_evidence)):
     tenant = require_tenant(user)
     try:
         evidence = latest_recovery(os.getenv("DATANEXUS_DATA_ROOT", "/opt/project/data/dev"))

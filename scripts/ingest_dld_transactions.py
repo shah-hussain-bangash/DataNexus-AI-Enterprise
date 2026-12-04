@@ -85,6 +85,7 @@ def summarize_actual_export(stream):
     identities={}
     scanned=0
     skipped_exact_duplicates=0
+    skipped_equivalent_duplicates=0
     excluded=0
     for row in reader:
         scanned+=1
@@ -93,15 +94,21 @@ def summarize_actual_export(stream):
             raise ValueError("Malformed official DLD transaction row")
         identity=(row["TRANSACTION_NUMBER"] or "").strip()
         if not identity or len(identity)>128:raise ValueError("Invalid transaction number")
-        # Exact duplicate records may be present in an official export. Different
-        # records sharing an identifier are ambiguous and must fail closed.
+        # The observed export repeats one transaction with different metro
+        # enrichment. Only this non-aggregate field may differ; all financial,
+        # grouping and other source fields must still agree exactly.
         fingerprint=tuple(row.get(k) for k in names)
+        comparable=tuple(row.get(k) for k in names if k!="NEAREST_METRO_EN")
         if identity in identities:
-            if fingerprint!=identities[identity]:
+            previous_fingerprint,previous_comparable=identities[identity]
+            if comparable!=previous_comparable:
                 raise ValueError("Conflicting records share a DLD transaction number")
-            skipped_exact_duplicates+=1
+            if fingerprint==previous_fingerprint:
+                skipped_exact_duplicates+=1
+            else:
+                skipped_equivalent_duplicates+=1
             continue
-        identities[identity]=fingerprint
+        identities[identity]=(fingerprint,comparable)
         if (row["GROUP_EN"] or "").strip().casefold()!="sales":
             excluded+=1
             continue
@@ -125,7 +132,8 @@ def summarize_actual_export(stream):
         "sales_count":v[0],"total_amount_aed":round(v[1],2),"currency":"AED",
         "source_kind":"DLD CSV operator supplied"} for k,v in sorted(groups.items())]
     counts={"source_rows":scanned,"sales_rows":sum(r["sales_count"] for r in records),
-            "excluded_non_sales":excluded,"skipped_exact_duplicates":skipped_exact_duplicates}
+            "excluded_non_sales":excluded,"skipped_exact_duplicates":skipped_exact_duplicates,
+            "skipped_equivalent_duplicates":skipped_equivalent_duplicates}
     return records,counts
 
 def checksum(path):
@@ -175,10 +183,10 @@ def load(folder=ROOT):
     keys={"source","source_page","operator_supplied","source_provenance_verified","license_approved",
         "contains_transaction_identifiers","input_sha256","retrieved_at_utc","count","records_sha256",
         "snapshot","source_rows","sales_rows","excluded_non_sales","skipped_exact_duplicates","continuous","production_approved"}
-    if not isinstance(meta,dict) or set(meta)!=keys or meta["source"]!="Dubai Land Department Transactions CSV" or meta["source_page"]!=SOURCE or meta["operator_supplied"] is not True or meta["source_provenance_verified"] is not False or meta["license_approved"] is not False or meta["contains_transaction_identifiers"] is not False or meta["continuous"] is not False or meta["production_approved"] is not False or meta["snapshot"]!=snap.name or not re.fullmatch("[0-9a-f]{64}",str(meta["input_sha256"])):
+    if not isinstance(meta,dict) or set(meta) not in (keys,keys|{"skipped_equivalent_duplicates"}) or meta["source"]!="Dubai Land Department Transactions CSV" or meta["source_page"]!=SOURCE or meta["operator_supplied"] is not True or meta["source_provenance_verified"] is not False or meta["license_approved"] is not False or meta["contains_transaction_identifiers"] is not False or meta["continuous"] is not False or meta["production_approved"] is not False or meta["snapshot"]!=snap.name or not re.fullmatch("[0-9a-f]{64}",str(meta["input_sha256"])):
         raise ValueError("Untrusted DLD provenance metadata")
     rows=json.loads(snap.read_text(encoding="utf-8"))
-    if not isinstance(rows,list) or type(meta["count"])is not int or len(rows)!=meta["count"] or digest(rows)!=meta["records_sha256"] or sum(x["sales_count"] for x in rows)!=meta["sales_rows"] or meta["source_rows"]!=meta["sales_rows"]+meta["excluded_non_sales"]+meta["skipped_exact_duplicates"]:
+    if not isinstance(rows,list) or type(meta["count"])is not int or len(rows)!=meta["count"] or digest(rows)!=meta["records_sha256"] or sum(x["sales_count"] for x in rows)!=meta["sales_rows"] or meta["source_rows"]!=meta["sales_rows"]+meta["excluded_non_sales"]+meta["skipped_exact_duplicates"]+meta.get("skipped_equivalent_duplicates",0):
         raise ValueError("DLD aggregate reconciliation failure")
     fields={"date","procedure","area","property_type","sales_count","total_amount_aed","currency","source_kind"}
     for x in rows:

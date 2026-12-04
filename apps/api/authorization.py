@@ -1,17 +1,15 @@
-"""P0.3 local API authorization policy.
+"""API role permissions and tenant boundaries for the local portal."""
+import os
 
-This is a fail-closed authorization layer for a single local administrator,
-NOT enterprise multi-user RBAC, MFA, SSO, or an organization identity provider.
-Permissions are checked on the API, never inferred from frontend navigation.
-"""
 from fastapi import Depends, HTTPException
 from auth import require_user
 
 PERMISSIONS = {
     "admin": frozenset({
         "aviation:read", "quality:read", "overview:read", "audit:read",
-        "catalog:read", "readiness:read"
+        "catalog:read", "readiness:read", "local-evidence:read"
     }),
+    "viewer": frozenset({"aviation:read", "quality:read", "overview:read", "catalog:read", "readiness:read"}),
 }
 
 def permitted(user, permission):
@@ -54,3 +52,10 @@ def require_tenant(user, requested_tenant=None):
     if requested_tenant is not None and requested_tenant != tenant:
         raise HTTPException(status_code=403, detail="Tenant access denied")
     return tenant
+
+
+def require_local_evidence(user: dict = Depends(require_permission("local-evidence:read"))):
+    # The legacy NYC TLC and MTA files belong to the configured local workspace.
+    owner = os.getenv("DATANEXUS_ADMIN_TENANT", "demo")
+    require_tenant(user, requested_tenant=owner)
+    return user

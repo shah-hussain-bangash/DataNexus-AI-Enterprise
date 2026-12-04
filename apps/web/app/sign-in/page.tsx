@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Layers3, ShieldCheck, Activity, Plane, Database, CheckCircle2, Radar, Workflow, Sparkles } from "lucide-react";
 
 export default function SignIn() {
@@ -9,6 +9,21 @@ export default function SignIn() {
   const [visible, setVisible] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
+  const [enterprise, setEnterprise] = useState<boolean | null>(null);
+  useEffect(() => {
+    let open = true;
+    if (new URLSearchParams(window.location.search).get("error") === "sso") {
+      setError("Enterprise sign-in didn’t complete. Please try again.");
+    }
+    fetch("/api/auth/mode", { cache: "no-store" })
+      .then(response => {
+        if (!response.ok) throw new Error("Sign-in options unavailable");
+        return response.json() as Promise<{ enterprise: boolean }>;
+      })
+      .then(mode => { if (open) setEnterprise(mode.enterprise); })
+      .catch(() => { if (open) setError("Sign-in options are unavailable. Refresh this page to retry."); });
+    return () => { open = false; };
+  }, []);
   async function submit(e: FormEvent) {
     e.preventDefault(); setError(""); setWorking(true);
     try {
@@ -39,16 +54,17 @@ export default function SignIn() {
     <main className="signin-form-side" id="main-content">
       <div className="signin-top"><span className="signin-local"><span/> LOCAL DEVELOPMENT</span><span>Phase 3A.2</span></div>
       <div className="signin-card"><div className="signin-secure"><LockKeyhole size={23}/></div><div className="signin-heading-label">WELCOME BACK · LOCAL DEVELOPMENT</div><h2>Sign in to DataNexus</h2><p>Access your aviation intelligence command center.</p>
-      <form onSubmit={submit}>
+      {enterprise === true && <a className="signin-submit" href="/api/auth/oidc/start">Continue with enterprise sign-in<ArrowRight size={17}/></a>}
+      {enterprise === false && <form onSubmit={submit}>
         <label htmlFor="user-name">Username</label>
         <input id="user-name" name="username" autoComplete="username" placeholder="Your administrator username" required value={username} onChange={e => setUsername(e.target.value)}/>
         <div className="signin-password-heading"><label htmlFor="user-password">Password</label><span>Private workspace</span></div>
         <div className="signin-password"><input id="user-password" type={visible ? "text" : "password"} autoComplete="current-password" placeholder="Enter your password" required value={password} onChange={e => setPassword(e.target.value)}/><button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div>
-        {error && <p className="signin-error" role="alert">{error}</p>}
         <button className="signin-submit" disabled={working} type="submit">{working ? "Signing in…" : "Enter the workspace"}<ArrowRight size={17}/></button>
-      </form>
-      <div className="signin-notice"><CheckCircle2 size={17}/><span>Protected local session with PostgreSQL authentication auditing when enabled. Enterprise SSO, MFA and RBAC are not yet implemented.</span></div></div>
-      <div className="signin-help">Need to configure access? Run <code>python scripts/create_portal_env.py</code> from the repository.</div>
+      </form>}
+      {error && <p className="signin-error" role="alert">{error}</p>}
+      <div className="signin-notice"><CheckCircle2 size={17}/><span>{enterprise === true ? "Your identity provider verifies sign-in and multifactor authentication." : "Protected local session with PostgreSQL authentication auditing when enabled."}</span></div></div>
+      {enterprise === false && <div className="signin-help">Need to configure access? Run <code>python scripts/create_portal_env.py</code> from the repository.</div>}
     </main>
   </div>;
 }

@@ -37,10 +37,10 @@ class DLDContracts(unittest.TestCase):
    (out/(dld.STEM+".json")).write_text("[]")
    with self.assertRaises(ValueError):dld.load(out)
  def test_real_dld_export_schema_and_exact_duplicate(self):
-  header="TRANSACTION_NUMBER,INSTANCE_DATE,GROUP_EN,PROCEDURE_EN,AREA_EN,PROP_TYPE_EN,TRANS_VALUE,TOTAL_BUYER\\n"
-  rows=("X1,2026-11-01 12:00:00,Sales,Sale,Business Bay,Unit,1250000,1\\n"
-        "X1,2026-11-01 12:00:00,Sales,Sale,Business Bay,Unit,1250000,1\\n"
-        "X2,2026-11-01 13:00:00,Sales,Sell - Pre registration,Business Bay,Unit,2000000,2\\n")
+  header="TRANSACTION_NUMBER,INSTANCE_DATE,GROUP_EN,PROCEDURE_EN,AREA_EN,PROP_TYPE_EN,TRANS_VALUE,TOTAL_BUYER\n"
+  rows=("X1,2026-11-01 12:00:00,Sales,Sale,Business Bay,Unit,1250000,1\n"
+        "X1,2026-11-01 12:00:00,Sales,Sale,Business Bay,Unit,1250000,1\n"
+        "X2,2026-11-01 13:00:00,Sales,Sell - Pre registration,Business Bay,Unit,2000000,2\n")
   data,counts=dld.summarize_actual_export(io.StringIO(header+rows))
   self.assertEqual(counts["source_rows"],3)
   self.assertEqual(counts["skipped_exact_duplicates"],1)
@@ -48,19 +48,42 @@ class DLDContracts(unittest.TestCase):
   self.assertEqual({x["procedure"] for x in data},{"Sale","Sell - Pre registration"})
   self.assertNotIn("X1",json.dumps(data))
  def test_real_dld_conflicting_duplicate_rejected(self):
-  csv=("TRANSACTION_NUMBER,INSTANCE_DATE,GROUP_EN,PROCEDURE_EN,AREA_EN,PROP_TYPE_EN,TRANS_VALUE\\n"
-    "X1,2026-11-01 12:00:00,Sales,Sale,A,Unit,10000\\n"
-    "X1,2026-11-01 12:00:00,Sales,Sale,A,Unit,90000\\n")
+  csv=("TRANSACTION_NUMBER,INSTANCE_DATE,GROUP_EN,PROCEDURE_EN,AREA_EN,PROP_TYPE_EN,TRANS_VALUE\n"
+    "X1,2026-11-01 12:00:00,Sales,Sale,A,Unit,10000\n"
+    "X1,2026-11-01 12:00:00,Sales,Sale,A,Unit,90000\n")
   with self.assertRaises(ValueError):dld.summarize_actual_export(io.StringIO(csv))
  def test_real_dld_manifest_roundtrip(self):
-  csv=("TRANSACTION_NUMBER,INSTANCE_DATE,GROUP_EN,PROCEDURE_EN,AREA_EN,PROP_TYPE_EN,TRANS_VALUE\\n"
-    "X1,2026-11-01 12:00:00,Sales,Sale,A,Unit,10000\\n"
-    "X2,2026-11-01 13:00:00,Sales,Sell - Pre registration,B,Land,90000\\n")
+  csv=("TRANSACTION_NUMBER,INSTANCE_DATE,GROUP_EN,PROCEDURE_EN,AREA_EN,PROP_TYPE_EN,TRANS_VALUE\n"
+    "X1,2026-11-01 12:00:00,Sales,Sale,A,Unit,10000\n"
+    "X2,2026-11-01 13:00:00,Sales,Sell - Pre registration,B,Land,90000\n")
   with tempfile.TemporaryDirectory() as tmp:
    p=Path(tmp);source=p/"transactions.csv";source.write_text(csv)
    result=dld.ingest(source,p/"out")
    self.assertEqual(result["sales_rows"],2)
    self.assertEqual(len(dld.load(p/"out")["records"]),2)
+ def test_metro_enrichment_duplicate_roundtrip(self):
+  header="TRANSACTION_NUMBER,INSTANCE_DATE,GROUP_EN,PROCEDURE_EN,AREA_EN,PROP_TYPE_EN,TRANS_VALUE,NEAREST_METRO_EN\n"
+  first="X1,2026-11-01 12:00:00,Sales,Sale,A,Unit,10000,Metro A\n"
+  second=first.replace("Metro A","Metro B")
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp);source=p/"transactions.csv";source.write_text(header+first+second+first)
+   result=dld.ingest(source,p/"out")
+   self.assertEqual(result["source_rows"],3)
+   self.assertEqual(result["sales_rows"],1)
+   self.assertEqual(result["skipped_exact_duplicates"],1)
+   self.assertEqual(result["skipped_equivalent_duplicates"],1)
+   stored=dld.load(p/"out")
+   self.assertEqual(stored["records"][0]["total_amount_aed"],10000)
+   self.assertNotIn("Metro",json.dumps(stored))
+ def test_metro_exception_preserves_other_conflict_checks(self):
+  fields=["TRANSACTION_NUMBER","INSTANCE_DATE","GROUP_EN","PROCEDURE_EN","AREA_EN","PROP_TYPE_EN","TRANS_VALUE","TOTAL_BUYER","NEAREST_METRO_EN"]
+  values=["X1","2026-11-01 12:00:00","Sales","Sale","A","Unit","10000","1","Metro A"]
+  for index in range(1,len(fields)-1):
+   with self.subTest(field=fields[index]):
+    changed=values.copy();changed[index]="different";changed[-1]="Metro B"
+    text=",".join(fields)+"\n"+",".join(values)+"\n"+",".join(changed)+"\n"
+    with self.assertRaisesRegex(ValueError,"Conflicting records"):
+     dld.summarize_actual_export(io.StringIO(text))
  def test_powerbi_contract(self):
   s=(ROOT/"dashboards/powerbi/Update_DataNexus_Overview.py").read_text()
   m=(ROOT/"dashboards/powerbi/DataNexus_EndToEnd.SemanticModel/definition/model.tmdl").read_text()

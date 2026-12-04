@@ -172,6 +172,8 @@ complete time coverage, licensing or production readiness.
 
 Open [DataNexus_Unified.pbip](dashboards/powerbi/DataNexus_Unified.pbip) in
 Power BI Desktop and follow the [local data setup instructions](dashboards/powerbi/README.md).
+
+The [interactive dashboard project](dashboards/powerbi/DataNexus_Interactive_Dashboard.pbip) provides a separate single-page view with a report selector and recent source readings. See the [local verification record](docs/12-production-operations/p0-p1-local-verification.md) for the portal and Power BI checks.
 To read changed local artifacts, rebuild the local aggregate and use **Home >
 Refresh**. The teal label on the dashboard is a reminder, not an in-report
 refresh action. Dataset selections filter the imported data immediately.
