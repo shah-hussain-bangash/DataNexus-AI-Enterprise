@@ -1,26 +1,29 @@
 """Verify no holdout leakage and fail-closed handling of corrupted source-month inputs."""
 import json
-from datetime import date
+from calendar import monthrange
+from datetime import date, timedelta
 from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.evaluate_nyc_taxi_forecast import evaluate, load_daily
+from scripts.evaluate_nyc_taxi_forecast import evaluate, evaluate_months, load_daily
 
 
-def month_snapshot():
+def month_snapshot(month=1):
+    days = monthrange(2024, month)[1]
     daily = [
-        {"date": date(2024, 1, day).isoformat(), "trip_count": day, "within_source_month": True}
-        for day in range(1, 32)
+        {"date": date(2024, month, day).isoformat(), "trip_count": day, "within_source_month": True}
+        for day in range(1, days + 1)
     ]
-    daily.append({"date": "2024-02-01", "trip_count": 10000, "within_source_month": False})
+    outside = date(2024, month, days) + timedelta(days=1)
+    daily.append({"date": outside.isoformat(), "trip_count": 10000, "within_source_month": False})
     return {
         "stage": "local_historical_reporting_preview",
         "source": "nyc_tlc_yellow_taxi",
-        "source_month": "2024-01",
+        "source_month": f"2024-{month:02d}",
         "daily": list(reversed(daily)),
-        "in_month_days": 31,
-        "in_month_trip_count": sum(range(1, 32)),
+        "in_month_days": days,
+        "in_month_trip_count": sum(range(1, days + 1)),
     }
 
 
@@ -105,6 +108,18 @@ class TaxiForecastTests(unittest.TestCase):
         self.put(original)
         result = evaluate(self.path)
         self.assertIsNone(result["models"]["seasonal_naive_7_day"]["wape_percent"])
+
+    def test_multiple_months_pool_scored_days_and_reject_duplicate_months(self):
+        self.put(month_snapshot())
+        feb = self.path.with_name("february.json")
+        feb.write_text(json.dumps(month_snapshot(2)), encoding="utf-8")
+        combined = evaluate_months([feb, self.path], holdout_weeks=3)
+        self.assertEqual([month["source_month"] for month in combined["months"]], ["2024-01", "2024-02"])
+        self.assertEqual(combined["scored_days"], 42)
+        self.assertEqual(combined["months"][1]["folds"][-1]["holdout"]["end"], "2024-02-29")
+        self.assertEqual(combined["models"]["seasonal_naive_7_day"]["wape_percent"], 35.0)
+        with self.assertRaisesRegex(ValueError, "one reporting snapshot per source month"):
+            evaluate_months([self.path, self.path], holdout_weeks=3)
 
 
 if __name__ == "__main__":
