@@ -2,7 +2,7 @@
 
 import argparse
 from calendar import monthrange
-from datetime import date
+from datetime import date, timedelta
 import hashlib
 import json
 import os
@@ -149,16 +149,43 @@ def evaluate_months(snapshot_paths, holdout_weeks):
     }
 
 
+def evaluate_next_month(training_snapshot, holdout_snapshot):
+    train, training_hash, training_month = load_daily(training_snapshot)
+    next_month, holdout_hash, holdout_month = load_daily(holdout_snapshot)
+    if train[-1][0] + timedelta(days=1) != next_month[0][0]:
+        raise ValueError("Holdout month must immediately follow the training month")
+    return {
+        "status": "local_historical_baseline",
+        "evaluation": "next_month_holdout",
+        "source": "nyc_tlc_yellow_taxi",
+        "target": "accepted daily pickup trips within each source month",
+        "training_source_month": training_month,
+        "training_snapshot_sha256": training_hash,
+        "holdout_source_month": holdout_month,
+        "holdout_snapshot_sha256": holdout_hash,
+        **score_window(train, next_month[:HORIZON]),
+        "live_forecast": False,
+        "production_approved": False,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, action="append", required=True,
                         help="Local reporting snapshot. Repeat for distinct source months.")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--holdout-weeks", type=int, choices=HOLDOUT_WEEK_COUNTS, default=1)
+    parser.add_argument("--next-month-holdout", action="store_true",
+                        help="Train on the first snapshot and score the first week of the next month.")
     args = parser.parse_args()
     if args.output.resolve() in {path.resolve() for path in args.snapshot}:
         parser.error("The output must be separate from the source snapshot")
-    if len(args.snapshot) == 1:
+    if args.next_month_holdout:
+        if len(args.snapshot) != 2 or args.holdout_weeks != 1:
+            parser.error("Next-month evaluation requires two snapshots and a one-week holdout")
+        result = evaluate_next_month(*args.snapshot)
+        summary_fields = ("training", "holdout", "models")
+    elif len(args.snapshot) == 1:
         result = evaluate(args.snapshot[0], args.holdout_weeks)
         summary_fields = ("training", "holdout", "models") if args.holdout_weeks == 1 else (
             "holdout_weeks", "scored_days", "models"
