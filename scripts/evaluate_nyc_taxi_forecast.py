@@ -11,6 +11,8 @@ from tempfile import NamedTemporaryFile
 
 
 HORIZON = 7
+HOLDOUT_WEEK_COUNTS = (1, 2, 3)
+MODEL_NAMES = ("seasonal_naive_7_day", "last_observation")
 MAX_SNAPSHOT_BYTES = 128 * 1024
 
 
@@ -70,31 +72,55 @@ def metrics(actuals, forecasts):
     }
 
 
-def evaluate(snapshot_path):
-    daily, fingerprint, month = load_daily(snapshot_path)
-    train = daily[:-HORIZON]
-    holdout = daily[-HORIZON:]
+def score_window(train, holdout):
     same_weekday = [count for _, count in train[-HORIZON:]]
     last_day = [train[-1][1]] * HORIZON
-    actuals = [count for _, count in holdout]
+    rows = [
+        {"date": day.isoformat(), "actual": count, "seasonal_naive_7_day": seasonal, "last_observation": naive}
+        for (day, count), seasonal, naive in zip(holdout, same_weekday, last_day, strict=True)
+    ]
     return {
+        "training": {"start": train[0][0].isoformat(), "end": train[-1][0].isoformat(), "days": len(train)},
+        "holdout": {"start": holdout[0][0].isoformat(), "end": holdout[-1][0].isoformat(), "days": len(holdout)},
+        "models": score_rows(rows),
+        "holdout_rows": rows,
+    }
+
+
+def score_rows(rows):
+    actuals = [row["actual"] for row in rows]
+    return {model: metrics(actuals, [row[model] for row in rows]) for model in MODEL_NAMES}
+
+
+def evaluate(snapshot_path, holdout_weeks=1):
+    if type(holdout_weeks) is not int or holdout_weeks not in HOLDOUT_WEEK_COUNTS:
+        raise ValueError("Expected one, two, or three holdout weeks")
+    daily, fingerprint, month = load_daily(snapshot_path)
+    result = {
         "status": "local_historical_baseline",
         "source": "nyc_tlc_yellow_taxi",
         "source_month": month,
         "reporting_snapshot_sha256": fingerprint,
         "target": "accepted daily pickup trips within the source month",
-        "training": {"start": train[0][0].isoformat(), "end": train[-1][0].isoformat(), "days": len(train)},
-        "holdout": {"start": holdout[0][0].isoformat(), "end": holdout[-1][0].isoformat(), "days": len(holdout)},
-        "models": {
-            "seasonal_naive_7_day": metrics(actuals, same_weekday),
-            "last_observation": metrics(actuals, last_day),
-        },
-        "holdout_rows": [
-            {"date": day.isoformat(), "actual": count, "seasonal_naive_7_day": seasonal, "last_observation": naive}
-            for (day, count), seasonal, naive in zip(holdout, same_weekday, last_day, strict=True)
-        ],
-        "live_forecast": False,
-        "production_approved": False,
+    }
+    release_flags = {"live_forecast": False, "production_approved": False}
+    first_origin = len(daily) - holdout_weeks * HORIZON
+    folds = [
+        score_window(daily[:origin], daily[origin:origin + HORIZON])
+        for origin in range(first_origin, len(daily), HORIZON)
+    ]
+    if holdout_weeks == 1:
+        return {**result, **folds[0], **release_flags}
+
+    rows = [row for fold in folds for row in fold["holdout_rows"]]
+    return {
+        **result,
+        "evaluation": "expanding_training_windows",
+        "holdout_weeks": holdout_weeks,
+        "scored_days": len(rows),
+        "folds": folds,
+        "models": score_rows(rows),
+        **release_flags,
     }
 
 
@@ -102,10 +128,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--holdout-weeks", type=int, choices=HOLDOUT_WEEK_COUNTS, default=1)
     args = parser.parse_args()
     if args.snapshot.resolve() == args.output.resolve():
         parser.error("The output must be separate from the source snapshot")
-    result = evaluate(args.snapshot)
+    result = evaluate(args.snapshot, args.holdout_weeks)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temp = None
     try:
@@ -119,7 +146,10 @@ def main():
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
-    print(json.dumps({"training": result["training"], "holdout": result["holdout"], "models": result["models"]}, indent=2))
+    summary_fields = ("training", "holdout", "models") if args.holdout_weeks == 1 else (
+        "holdout_weeks", "scored_days", "models"
+    )
+    print(json.dumps({field: result[field] for field in summary_fields}, indent=2))
 
 
 if __name__ == "__main__":
