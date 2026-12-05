@@ -35,5 +35,21 @@ validation failures.
 | 4 | 229.83 | 5.441 | 48.386 | 19.315 |
 | 12 | 146.71 | 11.354 | 252.444 | 65.173 |
 
-Overview had the highest p95 at 12 workers. Additional profiling is needed to
-identify what accounts for the increase.
+## Concurrent overview profiling on December 5, 2026
+
+A separate instrumented run used the same fixture and request mix. It timed
+the SQLite connection, statement execution, row fetch, JSON decoding, and Python
+summary within the overview route. All 540 requests passed response validation.
+
+| Workers | Overview p95 (ms) | 500-row fetch p95 (ms) | Raw JSON decode p95 (ms) | Python summary p95 (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 7.851 | 0.727 | 0.722 | 0.164 |
+| 4 | 47.226 | 35.403 | 0.952 | 0.222 |
+| 12 | 309.659 | 286.086 | 2.156 | 0.261 |
+
+The SQLite cursor's 500-row fetch showed the largest increase under concurrency.
+This timing includes SQLite stepping, conversion into Python rows, and thread
+scheduling during the fetch. These are separate percentiles, and the
+instrumented run adds overhead. The result supports evaluating a smaller
+read specifically for overview, with checks for unchanged totals, sample
+ordering, and tenant scope.
