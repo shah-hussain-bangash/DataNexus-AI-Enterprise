@@ -1,3 +1,0 @@
-relationship MTAStationHourly_MTAStations
-	fromColumn: MTAStationHourly.station_key
-	toColumn: MTAStations.station_key
