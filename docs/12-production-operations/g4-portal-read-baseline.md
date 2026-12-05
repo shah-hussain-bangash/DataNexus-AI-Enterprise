@@ -51,5 +51,25 @@ The SQLite cursor's 500-row fetch showed the largest increase under concurrency.
 This timing includes SQLite stepping, conversion into Python rows, and thread
 scheduling during the fetch. These are separate percentiles, and the
 instrumented run adds overhead. The result supports evaluating a smaller
-read specifically for overview, with checks for unchanged totals, sample
-ordering, and tenant scope.
+read specifically for overview.
+
+## Overview query comparison on December 5, 2026
+
+The updated overview query computes the summary from normalized event columns
+and returns one row. The full tenant count and the latest 500-event sample
+retain the existing scope and ordering. A regression test compares the new
+summary with the original implementation across a sample boundary, tied
+timestamps, missing coordinates, distinct aircraft, and a second tenant.
+
+Three runs per version used the same command, Windows machine, and 10,000-event
+fixture. The table reports the median of the three per-run p95 values.
+All 3,240 measured requests passed response validation.
+
+| Workers | Previous overview p95 (ms) | Updated overview p95 (ms) |
+| ---: | ---: | ---: |
+| 1 | 5.998 | 4.486 |
+| 4 | 38.233 | 13.472 |
+| 12 | 258.528 | 43.571 |
+
+At 12 workers, median mixed-route throughput rose from 141.34 to 305.59
+requests per second. These figures describe this local synthetic workload.
