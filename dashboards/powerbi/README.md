@@ -4,13 +4,23 @@
 
 Open [DataNexus_Interactive_Dashboard.pbip](DataNexus_Interactive_Dashboard.pbip) in Power BI Desktop for the verified single-page overview with nine selectable reports, eight data domains, and a recent source readings table. The report uses local imports.
 
-Set `DataNexusRoot` to your checkout and `PowerBIDataRoot` to a local export directory using **Transform data > Edit parameters**. Generate the overview from existing validated artifacts and select **Home > Refresh**.
+Set `DataNexusRoot` to your checkout and `PowerBIDataRoot` to a local export directory using **Transform data > Edit parameters**. A fresh clone includes the report and model definitions. Refresh also requires the validated local data and manifests under `data/dev`, including the [January NYC Taxi reporting artifacts](../../docs/12-production-operations/phase-2-3-nyc-tlc-reporting.md).
+
+Generate the overview from those local inputs. Use `--require-chart-inputs` to check all nine views before replacing the export. After a successful export, select **Home > Refresh** in Power BI Desktop.
 
 ```text
-python dashboards/powerbi/Update_DataNexus_Overview.py --repo <DataNexusRoot> --output <PowerBIDataRoot>/DataNexus_Overview_Data.json
+python dashboards/powerbi/Update_DataNexus_Overview.py --repo <DataNexusRoot> --output <PowerBIDataRoot>/DataNexus_Overview_Data.json --require-chart-inputs
 ```
 
 The recent reading panel shows each snapshot's source timestamp. Run `python scripts/ingest_usgs_recent.py --execute` from the checkout to obtain a new USGS past-day snapshot before exporting. The export uses provider timestamps and preserves the last output if validation fails. The repository includes the project definitions and loaders. Refresh requires each applicable local dataset and its manifest.
+
+To collect the four current public readings and generate the verified overview in one command, run:
+
+```text
+python scripts/refresh_powerbi_public_snapshots.py --repo <DataNexusRoot> --output <PowerBIDataRoot>/DataNexus_Overview_Data.json --energy-recent-dir <validated-EIA-snapshot-directory>
+```
+
+The command collects earthquake, weather, coastal-water, and river snapshots. It uses a stored EIA snapshot prepared with `ingest_eia930_recent.py`, since EIA publishes that data on a separate schedule. If you have a downloaded EIA-930 BALANCE CSV, use `--energy-csv <path-to-EIA-file>` in place of `--energy-recent-dir` to validate it during the same command. The overview is replaced only when all nine chart inputs validate and the recent source timestamps are at least as new as those in the existing export. Open the report and click **Home > Refresh** to import the file.
 
 ## Unified report
 
