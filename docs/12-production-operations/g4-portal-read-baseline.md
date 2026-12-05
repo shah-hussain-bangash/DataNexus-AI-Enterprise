@@ -73,3 +73,17 @@ All 3,240 measured requests passed response validation.
 
 At 12 workers, median mixed-route throughput rose from 141.34 to 305.59
 requests per second. These figures describe this local synthetic workload.
+
+## Data Quality read check on December 5, 2026
+
+Data Quality uses the same tenant-scoped summary as Overview. To include Data
+Quality in the load mix and check its sample metrics and status labels, run:
+
+```powershell
+python -m scripts.benchmark_portal_reads --workers 1 4 12 --requests-per-route 60 --include-quality
+```
+
+The four-route local run completed 720 requests with zero response validation
+failures, including 180 signed-in Data Quality requests. At 12 workers, Data
+Quality p95 was 45.107 ms. This is one synthetic run with a different route mix
+from the original three-route benchmark.

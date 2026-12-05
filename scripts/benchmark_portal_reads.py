@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 TENANT = "benchmark"
 EVENTS_PER_TENANT = 5_000
 ROUTES = ("/health", "/api/v1/overview", "/api/v1/events?limit=100")
+QUALITY_ROUTE = "/api/v1/quality"
 
 
 def seed(path):
@@ -82,6 +83,14 @@ def valid_response(route, body):
         return (body["workspace"]["tenant_id"] == TENANT
                 and body["events"]["total_events"] == EVENTS_PER_TENANT
                 and body["events"]["sample_size"] == 500)
+    if route == QUALITY_ROUTE:
+        return (body["events"]["total_events"] == EVENTS_PER_TENANT
+                and body["events"]["sample_size"] == 500
+                and body["events"]["tenants_in_sample"] == 1
+                and body["events"]["positions_in_sample"] == 500
+                and body["events"]["duplicate_ids_in_sample"] == 0
+                and [check["status"] for check in body["checks"]]
+                == ["sample_only", "sample_only", "not_connected"])
     return (body["configured"] is True and body["total"] == EVENTS_PER_TENANT
             and len(body["events"]) == 100
             and all(event["tenant_id"] == TENANT for event in body["events"]))
@@ -104,15 +113,15 @@ def percentile(samples, fraction):
     return round(samples[math.ceil(fraction * len(samples)) - 1], 3)
 
 
-def run_case(client, workers, requests_per_route):
-    routes = ROUTES * requests_per_route
+def run_case(client, workers, requests_per_route, routes=ROUTES):
+    requests = routes * requests_per_route
     with ThreadPoolExecutor(max_workers=workers) as pool:
         started = perf_counter()
-        measurements = list(pool.map(lambda route: measure(client, route), routes))
+        measurements = list(pool.map(lambda route: measure(client, route), requests))
         elapsed = perf_counter() - started
     results = {}
-    for index, route in enumerate(ROUTES):
-        matched = measurements[index::len(ROUTES)]
+    for index, route in enumerate(routes):
+        matched = measurements[index::len(routes)]
         successful = sorted(ms for ms, error in matched if error is None)
         errors = sorted({error for _, error in matched if error is not None})
         results[route] = {
@@ -124,7 +133,7 @@ def run_case(client, workers, requests_per_route):
         }
     return {
         "workers": workers,
-        "requests_per_second": round(len(routes) / elapsed, 2),
+        "requests_per_second": round(len(requests) / elapsed, 2),
         "routes": results,
     }
 
@@ -133,21 +142,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", nargs="+", type=int, default=[1, 4, 12])
     parser.add_argument("--requests-per-route", type=int, default=60)
+    parser.add_argument("--include-quality", action="store_true",
+                        help="Include signed-in Data Quality reads in the workload.")
     args = parser.parse_args()
     if len(args.workers) > 10 or any(not 1 <= value <= 32 for value in args.workers):
         parser.error("Choose up to 10 worker counts between 1 and 32.")
     if not 1 <= args.requests_per_route <= 1000:
         parser.error("Choose between 1 and 1000 requests per route.")
+    routes = (*ROUTES, QUALITY_ROUTE) if args.include_quality else ROUTES
     with TemporaryDirectory(prefix="datanexus-portal-benchmark-") as temp:
         with fixture_client(Path(temp)) as client:
-            if any(measure(client, route)[1] for route in ROUTES):
+            if any(measure(client, route)[1] for route in routes):
                 raise SystemExit("Benchmark warm-up failed response validation.")
-            cases = [run_case(client, workers, args.requests_per_route) for workers in args.workers]
+            cases = [run_case(client, workers, args.requests_per_route, routes) for workers in args.workers]
     failures = sum(route["failures"] for case in cases for route in case["routes"].values())
     print(json.dumps({
         "scope": "in_process_asgi_synthetic_sqlite",
         "seed_events": 2 * EVENTS_PER_TENANT,
-        "total_requests": len(cases) * len(ROUTES) * args.requests_per_route,
+        "total_requests": len(cases) * len(routes) * args.requests_per_route,
         "failures": failures,
         "cases": cases,
     }, indent=2))

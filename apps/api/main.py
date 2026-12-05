@@ -9,7 +9,7 @@ from auth import authenticate, end_session, issue_token, oidc_account, oidc_enab
 import oidc
 import session_revocations
 from authorization import require_local_evidence, require_permission, require_tenant
-from data import read_event_summary, read_events, summarize_events
+from data import read_event_summary, read_events
 from source_registry import catalog as get_catalog, readiness as get_readiness
 from tlc_manifest import available_downloads
 from tlc_reporting import read_preview
@@ -137,7 +137,7 @@ def overview(user: dict = Depends(require_permission("overview:read"))):
 @app.get("/api/v1/quality")
 def quality(user: dict = Depends(require_permission("quality:read"))):
     try:
-        return {"events": summarize_events(read_events(DB_PATH, limit=500, tenant_id=user["tenant_id"])),
+        return {"events": read_event_summary(DB_PATH, tenant_id=user["tenant_id"]),
                 "checks": [
                     {"name": "Primary-key uniqueness in sampled tenant events", "status": "sample_only"},
                     {"name": "Coordinate availability in sampled tenant events", "status": "sample_only"},
