@@ -73,4 +73,7 @@ class PortalRequestMetricsTests(unittest.TestCase):
             self.assertNotIn(METRICS_PATH, routes)
             for route in routes.values():
                 self.assertEqual(sum(route["latency_bucket_counts"]), route["requests"])
-            self.assertEqual(client.get(METRICS_PATH, headers=headers).json(), response.json())
+            later = client.get(METRICS_PATH, headers=headers).json()
+            self.assertEqual(later["routes"], routes)
+            self.assertEqual(later["process_instance_id"], response.json()["process_instance_id"])
+            self.assertEqual(later["snapshot_sequence"], response.json()["snapshot_sequence"] + 1)

@@ -25,3 +25,24 @@ Run the integration tests from the repository root with the Portal API and
 ```powershell
 python -m unittest discover -s tests -p test_portal_request_metrics.py -v
 ```
+
+## Check an interval for alerts
+
+Save two authenticated metrics responses as JSON from the same API process.
+Each snapshot includes a process instance ID and an increasing sequence for
+comparing reads. After a restart, capture a new pair.
+
+```powershell
+python -m scripts.check_portal_request_alerts before.json after.json --min-requests 20 --error-percent 5 --slow-percent 20 --slow-over-ms 250
+```
+
+The checker evaluates each route using the counter differences between the
+snapshots. It reports the number of HTTP 5xx responses and responses strictly
+slower than the selected bucket boundary. The example uses local drill
+thresholds. Choose thresholds for a deployed environment from its own baseline.
+
+Exit code 3 means at least one route alerted. Exit code 2 means the inputs
+were invalid or could not be compared. Exit code 0 means no alert threshold
+was reached. Check the JSON status for `insufficient_traffic` when no route had
+enough requests. This command runs once and prints JSON. Alert delivery and
+scheduling remain separate deployment steps.
